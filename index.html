@@ -61,6 +61,8 @@ html,body{height:100%;overflow:hidden}
 .hint{left:12px;right:auto;width:fit-content;max-width:calc(100% - 84px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font:12px/1.35 -apple-system,system-ui,sans-serif;background:color-mix(in srgb,var(--panel) 75%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:10px;padding:6px 9px}
 .hint{display:none!important}
 #m-empty{display:none!important}
+.tip.lp{font:600 15px/1.3 -apple-system,system-ui,sans-serif;padding:7px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:4}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .m-ui{display:block;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 .fabs{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;flex-direction:column;gap:10px}
 .fab{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.15)}
@@ -1413,11 +1415,18 @@ window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')
 let down=null;
 renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
 renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
-const act=new Set();let multi=false,t0=0;
-renderer.domElement.addEventListener('pointerdown',e=>{act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now()});
-renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null});
+const act=new Set();let multi=false,t0=0,lp=null,lpShown=false;
+function hideLP(){clearTimeout(lp);lp=null;if(lpShown){tip.hidden=true;tip.classList.remove('lp');lpShown=false}}
+function showLP(){if(!down)return;const ev={clientX:down[0],clientY:down[1]};const i=pinAt(ev);let txt;
+  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h)return;txt=h.object.userData.name}
+  const r=stage.getBoundingClientRect();tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
+  tip.style.left=Math.max(6,Math.min(down[0]-r.left-tip.offsetWidth/2,r.width-tip.offsetWidth-6))+'px';
+  tip.style.top=Math.max(6,down[1]-r.top-tip.offsetHeight-48)+'px';lpShown=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+renderer.domElement.addEventListener('pointerdown',e=>{hideLP();act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now();if(e.pointerType==='touch')lp=setTimeout(showLP,450)});
+renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null;hideLP()});
 renderer.domElement.addEventListener('pointerup',e=>{
-  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti){down=null;return}
+  const wasLP=lpShown;hideLP();
+  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti||wasLP){down=null;return}
   const touch=e.pointerType==='touch';
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(touch?12:6)||(touch&&performance.now()-t0>600)){down=null;return}down=null;
   if(delMode){const i=pinAt(e);if(i>=0)removePin(i);return}
@@ -1432,7 +1441,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   addPin(h.point,h.object.userData.name,s);save();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'){tip.hidden=true;return}
+  if(e.pointerType==='touch'){if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)hideLP();return}
   if(e.buttons){tip.hidden=true;hovered=-1;return}
   const r=stage.getBoundingClientRect();
   hovered=pinAt(e);pins.forEach((p,i)=>p.lbl.classList.toggle('flash',i===hovered));
