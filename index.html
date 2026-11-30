@@ -1416,12 +1416,15 @@ let down=null;
 renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
 renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
 const act=new Set();let multi=false,t0=0,lp=null,lpShown=false;
-function hideLP(){clearTimeout(lp);lp=null;if(lpShown){tip.hidden=true;tip.classList.remove('lp');lpShown=false}}
-function showLP(){if(!down)return;const ev={clientX:down[0],clientY:down[1]};const i=pinAt(ev);let txt;
-  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h)return;txt=h.object.userData.name}
-  const r=stage.getBoundingClientRect();tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
-  tip.style.left=Math.max(6,Math.min(down[0]-r.left-tip.offsetWidth/2,r.width-tip.offsetWidth-6))+'px';
-  tip.style.top=Math.max(6,down[1]-r.top-tip.offsetHeight-48)+'px';lpShown=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+let lpMesh=null;
+function lpHL(m){if(lpMesh===m)return;if(lpMesh)lpMesh.material.emissive.setHex(0);lpMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}
+function lpAt(x,y){const ev={clientX:x,clientY:y};const i=pinAt(ev);let txt,m=null;
+  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h){tip.hidden=true;lpHL(null);return false}txt=h.object.userData.name;m=h.object}
+  lpHL(m);const r=stage.getBoundingClientRect();if(tip.textContent!==txt)tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
+  tip.style.left=Math.max(6,Math.min(x-r.left-tip.offsetWidth/2,r.width-tip.offsetWidth-6))+'px';
+  tip.style.top=Math.max(6,y-r.top-tip.offsetHeight-56)+'px';return true}
+function hideLP(){clearTimeout(lp);lp=null;if(lpShown){tip.hidden=true;tip.classList.remove('lp');lpShown=false;lpHL(null);controls.enabled=true}}
+function showLP(){if(!down||!lpAt(down[0],down[1]))return;lpShown=true;controls.enabled=false;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
 renderer.domElement.addEventListener('pointerdown',e=>{hideLP();act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now();if(e.pointerType==='touch')lp=setTimeout(showLP,450)});
 renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null;hideLP()});
 renderer.domElement.addEventListener('pointerup',e=>{
@@ -1441,7 +1444,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   addPin(h.point,h.object.userData.name,s);save();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'){if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)hideLP();return}
+  if(e.pointerType==='touch'){if(lpShown){lpAt(e.clientX,e.clientY);return}if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)hideLP();return}
   if(e.buttons){tip.hidden=true;hovered=-1;return}
   const r=stage.getBoundingClientRect();
   hovered=pinAt(e);pins.forEach((p,i)=>p.lbl.classList.toggle('flash',i===hovered));
