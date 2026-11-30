@@ -50,6 +50,8 @@ textarea.show{position:static;left:auto;width:100%;min-height:140px;font:13px/1.
 .pop .danger{background:#e8202a;color:#fff;border-color:#e8202a}
 
 .m-ui{display:none}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.stage canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media(max-width:820px){
 html,body{height:100%;overflow:hidden}
 .band{padding:0;max-width:none}
@@ -1404,9 +1406,13 @@ window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')
 let down=null;
 renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
 renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
-renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+const act=new Set();let multi=false,t0=0;
+renderer.domElement.addEventListener('pointerdown',e=>{act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now()});
+renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null});
 renderer.domElement.addEventListener('pointerup',e=>{
-  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;down=null;
+  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti){down=null;return}
+  const touch=e.pointerType==='touch';
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(touch?12:6)||(touch&&performance.now()-t0>600)){down=null;return}down=null;
   if(delMode){const i=pinAt(e);if(i>=0)removePin(i);return}
   {const i=pinAt(e);if(i>=0){showPop(i);return}}
   hidePop();
@@ -1419,6 +1425,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   addPin(h.point,h.object.userData.name,s);save();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){tip.hidden=true;return}
   if(e.buttons){tip.hidden=true;hovered=-1;return}
   const r=stage.getBoundingClientRect();
   hovered=pinAt(e);pins.forEach((p,i)=>p.lbl.classList.toggle('flash',i===hovered));
@@ -1452,7 +1459,8 @@ document.getElementById('m-ui').addEventListener('click',e=>{const b=e.target.cl
   else if(a==='copy')$('copy').click();else if(a==='undo')$('undo').click();else if(a==='preset'){$('preset').click()}else if(a==='clear')$('clear').click();syncMobile()});
 function syncMobile(){const sd=focus||$('side').value;document.querySelectorAll('#m-seg button').forEach(b=>b.classList.toggle('on',b.dataset.side===sd));document.querySelectorAll('#m-flist .row').forEach(b=>b.classList.toggle('on',(b.dataset.f||null)===fmode));document.querySelectorAll('#m-vlist .row').forEach(b=>b.classList.toggle('on',b.dataset.v===lastView&&!!focus))}
 syncMobile();
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 let need=true;const inval=()=>{need=true};['pointerdown','pointermove','pointerup','wheel','touchmove','click','change','keydown'].forEach(t=>window.addEventListener(t,inval,{passive:true}));ro.observe&&new ResizeObserver(inval).observe(stage);
-(function loop(){const moved=controls.update();if(focus&&!fmode&&camera.position.distanceTo(controls.target)>215)overview();if(moved||need){renderer.render(scene,camera);placeLabels();need=false}requestAnimationFrame(loop)})();
+(function loop(){const moved=controls.update();if(focus&&!fmode&&camera.position.distanceTo(controls.target)>215*Math.max(1,.7/camera.aspect))overview();if(moved||need){renderer.render(scene,camera);placeLabels();need=false}requestAnimationFrame(loop)})();
 }
 </script>
