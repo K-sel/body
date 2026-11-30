@@ -190,7 +190,7 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
     <h4>Mode focus</h4><div class="grp" id="m-flist"></div>
   </div>
   <div class="sheet" id="m-mus" hidden>
-    <div class="grp"><button class="row" data-act="deep">Voir les profonds</button><button class="row" data-act="all">Tout afficher</button></div>
+    <div class="grp"><button class="row" data-act="deep">Voir les profonds</button><button class="row" data-act="all">Tout afficher</button><button class="row" data-act="none">Tout masquer</button></div>
     <div id="m-chips"></div>
   </div>
   <div class="sheet" id="m-pts" hidden>
@@ -1473,7 +1473,7 @@ $('m-vlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;lastV
 $('m-flist').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;setMode(b.dataset.f);closeSheets()};
 $('m-seg').onclick=e=>{const b=e.target.closest('[data-side]');if(!b)return;const sel=$('side');sel.value=b.dataset.side;sel.dispatchEvent(new Event('change'));syncMobile()};
 document.getElementById('m-ui').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='overview'){overview();lastView='';closeSheets()}else if(a==='deep')$('deep').click();else if(a==='all')$('all').click();
+  if(a==='overview'){overview();lastView='';closeSheets()}else if(a==='deep')$('deep').click();else if(a==='all')$('all').click();else if(a==='none')KEYS().forEach(k=>show(k,false));
   else if(a==='copy')$('copy').click();else if(a==='undo')$('undo').click();else if(a==='clear')$('clear').click();syncMobile()});
 function syncMobile(){const sd=focus||$('side').value;document.querySelectorAll('#m-seg button').forEach(b=>b.classList.toggle('on',b.dataset.side===sd));document.querySelectorAll('#m-flist .row').forEach(b=>b.classList.toggle('on',(b.dataset.f||null)===fmode));document.querySelectorAll('#m-vlist .row').forEach(b=>b.classList.toggle('on',b.dataset.v===lastView&&!!focus))}
 syncMobile();
