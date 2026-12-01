@@ -85,7 +85,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tg{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;color:var(--ink);min-height:44px;padding:8px 12px;font-size:15px;text-align:left;border-bottom:.5px solid var(--line)}
 .tg:last-child{border-bottom:0}.tg i{flex:none;width:14px;height:14px;border-radius:4px;outline:1px solid var(--line)}.tg span{flex:1}
 .tg b{color:var(--acc);font-weight:700}.tg.off{color:var(--muted)}.tg.off i{opacity:.35}.tg.off b{visibility:hidden}
-.mini{display:flex;gap:8px;margin:0 0 10px}.mini button{flex:1;border:0;border-radius:9px;background:var(--panel);color:var(--ink);min-height:38px;font-size:14px;padding:6px 4px}
+.mini{display:flex;gap:8px;margin:0 0 10px}.mini.pl{align-items:center}.mini.pl span{flex:none;font-size:13px;color:var(--muted);padding:0 2px}.tg small{flex:none;color:var(--muted);font-size:12px}.mini button{flex:1;border:0;border-radius:9px;background:var(--panel);color:var(--ink);min-height:38px;font-size:14px;padding:6px 4px}
 .cnt{color:var(--muted);font-size:13px;margin:-6px 6px 10px}
 .grp .gh{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 12px 4px;border-bottom:.5px solid var(--line)}
 .seg{display:flex;background:color-mix(in srgb,var(--line) 80%,transparent);border-radius:9px;padding:2px}
@@ -177,7 +177,7 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
     <textarea id="ta" aria-label="Texte à copier" readonly></textarea>
     <p class="note">Survole une épingle et appuie sur Suppr pour l'enlever (clique d'abord une fois dans le modèle).</p>
     <p class="note">En blanc : tissus fibreux (bandelette ilio-tibiale, tendon d'Achille, membrane interosseuse, long ligament plantaire, ligament inguinal). BodyParts3D ne contient pas les ligaments de la hanche ni du genou ; le ligament inguinal est tracé schématiquement.</p>
-    <p class="note">Modèles 3D : BodyParts3D, © The Database Center for Life Science, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modèle de référence d'un homme adulte, version simplifiée ; sélection, recentrage et couleurs modifiés.</p>
+    <p class="note">Modèles 3D : <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> d'après BodyParts3D (© The Database Center for Life Science), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> ; crâne et dents : Created by Mariano Coretti, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Sélection, recalage, simplification et couleurs modifiés.</p>
   </aside>
 </div>
 </div>
@@ -198,7 +198,7 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
     <div class="grp"><button class="row" data-act="copy">Copier les points</button><button class="row danger" data-act="clear">Tout effacer</button></div>
     <p class="note" id="m-copied" hidden></p>
     <textarea id="m-ta" aria-label="Texte à copier" readonly></textarea>
-    <p class="note" style="font-size:11px;opacity:.7">Tendons en blanc, cartilages articulaires en bleu clair, fonctions et insertions : données Z-Anatomy. Modèles 3D : <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> d'après BodyParts3D (© DBCLS), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Simplifiés et recolorés.</p>
+    <p class="note" style="font-size:11px;opacity:.7">Tendons en blanc, cartilages articulaires en bleu clair, fonctions et insertions : données Z-Anatomy. Modèles 3D : <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> d'après BodyParts3D (© DBCLS), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Crâne et dents : Created by Mariano Coretti, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, recalés. Simplifiés et recolorés.</p>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -222,7 +222,7 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSiz
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 
 const SIDE={D:"droit",G:"gauche"},SUF={D:' (D)',G:' (G)'};
-let SECT=[],SUPERF=[],LAB={},BGC={},skel=false,DEF_OFF=[];
+let SECT=[],SUPERF=[],LAB={},BGC={},LAY={},ALI={},LAL={},skel=false,DEF_OFF=[];
 const isB=k=>k.startsWith('o:'),isI=k=>k==='io'||k==='ie';
 const OPAC={gx:.5,it:.85,ep:.85};
 const FACE=['fro','occ','tpa','pro','cor','ooo','oop','nas','dsn','lnl','lls','lao','zma','zmi','ris','buc','oor','dao','dli','men'];
@@ -308,12 +308,13 @@ $('preset-view').onchange=e=>{regionView(e.target.value);e.target.value=''};
 $('side').onchange=e=>{if(isoSide){isoSide=e.target.value;applyVis()}if(focus)setFocus(e.target.value,controls.target.clone().setX(-controls.target.x),camera.position.clone().sub(controls.target).setX(-(camera.position.x-controls.target.x)),camera.position.distanceTo(controls.target),focusAll)};
 overview();
 
-Promise.all([fetch('corps.json').then(r=>r.json()),fetch('corps.b64.txt').then(r=>r.text()).then(t=>{const bin=atob(t.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer})]).then(([d,buf])=>{
-  LM=d.lm;REG=d.reg;SECT=d.sect;SUPERF=d.superf;LAB=d.lab;BGC=d.bgc||{};DEF_OFF=d.off||[];BBH=d.bb.max[1]-d.bb.min[1];MID.set(0,(d.bb.max[1]+d.bb.min[1])/2,1);
+Promise.all([fetch('corps.json').then(r=>r.json()),fetch('corps.b64.txt').then(r=>r.text()).then(t=>{const bin=atob(t.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u[0]===0x1f&&u[1]===0x8b?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer})]).then(([d,buf])=>{
+  LM=d.lm;REG=d.reg;SECT=d.sect;SUPERF=d.superf;LAY=d.lay||{};ALI=d.al||{};LAL=d.lal||{};LAB=d.lab;BGC=d.bgc||{};DEF_OFF=d.off||[];BBH=d.bb.max[1]-d.bb.min[1];MID.set(0,(d.bb.max[1]+d.bb.min[1])/2,1);
   (d.off||[]).forEach(k=>chipOn[k]=false);
   const pos=new Int16Array(buf,0,d.nv*3),idxAll=new Uint16Array(buf,d.nv*6,d.nf),flg=new Uint8Array(buf,d.nv*6+d.nf*2,d.nv);
+  const QD=10*(d.q||1);
   const mk=(p,side,mir)=>{
-    const v=new Float32Array(p.vc*3);for(let i=0;i<p.vc*3;i+=3){v[i]=pos[p.vo*3+i]/10*(mir?-1:1);v[i+1]=pos[p.vo*3+i+1]/10;v[i+2]=pos[p.vo*3+i+2]/10}
+    const v=new Float32Array(p.vc*3);for(let i=0;i<p.vc*3;i+=3){v[i]=pos[p.vo*3+i]/QD*(mir?-1:1);v[i+1]=pos[p.vo*3+i+1]/QD;v[i+2]=pos[p.vo*3+i+2]/QD}
     const ix=idxAll.slice(p.fo,p.fo+p.fc);if(mir)for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();
     const op=OPAC[p.k],fl=p.t?flg.subarray(p.vo,p.vo+p.vc):null;
@@ -324,7 +325,7 @@ Promise.all([fetch('corps.json').then(r=>r.json()),fetch('corps.b64.txt').then(r
     let ymin=1e9,ymax=-1e9;for(let i=1;i<v.length;i+=3){if(v[i]<ymin)ymin=v[i];if(v[i]>ymax)ymax=v[i]}
     const part={k:p.k,s:side,n:p.n,c:p.c,mesh:m,v,ymin,ymax,fl};parts.push(part);paint(part,p.c);
   };
-  d.parts.forEach(p=>{if(p.s==='D'){mk(p,'D',false);mk(p,'G',true)}else mk(p,'',false)});
+  d.parts.forEach(p=>{if(p.nm)mk(p,p.s,false);else if(p.s==='D'){mk(p,'D',false);mk(p,'G',true)}else mk(p,'',false)});  // nm : pièce réelle des deux côtés (crâne Coretti), pas de miroir
   const first={};parts.forEach(p=>{if(!first[p.k])first[p.k]=p});
   const hex=c=>'#'+c.toString(16).padStart(6,'0');
   $('chips').innerHTML=$('m-chips').innerHTML=SECT.map(([t,ks])=>`<div class="chipsec"><h3>${t}</h3><div class="chips">${ks.filter(k=>first[k]).map(k=>`<button class="chip" aria-pressed="${chipOn[k]!==false}" data-k="${k}"><i style="background:${hex(first[k].c)};outline:1px solid var(--line)"></i>${LAB[k]||first[k].n}</button>`).join('')}</div></div>`).join('');
@@ -343,7 +344,7 @@ function show(k,on){chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]
 const KEYS=()=>[...new Set(parts.map(p=>p.k))].filter(k=>!isB(k));
 const BKEYS=()=>[...new Set(parts.map(p=>p.k))].filter(isB);
 $('chips').onclick=$('m-chips').onclick=e=>{const b=e.target.closest('.chip');if(b)show(b.dataset.k,b.getAttribute('aria-pressed')!=='true')};
-$('deep').onclick=()=>KEYS().forEach(k=>show(k,!SUPERF.includes(k)));
+$('deep').onclick=()=>layer(KEYS().filter(k=>!DEF_OFF.includes(k)),'p2');
 $('all').onclick=()=>KEYS().forEach(k=>show(k,true));
 
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
@@ -438,7 +439,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 renderer.domElement.addEventListener('pointerleave',()=>{tip.hidden=true;hovered=-1;pins.forEach(p=>p.lbl.classList.remove('flash'))});
 $('copy').onclick=async()=>{
-  const txt='Mes points de douleur (modèle Z-Anatomy / BodyParts3D) :\n'+pins.map((p,i)=>`Point ${i+1} : côté ${SIDE[p.s]}, sur ${p.on} ; proches : ${p.nb.mus.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; repères osseux : ${p.nb.lm.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; coordonnées (${f1(p.p.x)}, ${f1(p.p.y)}, ${f1(p.p.z)})`).join('\n');
+  const txt='Mes points de douleur (modèle Z-Anatomy / BodyParts3D, crâne M. Coretti) :\n'+pins.map((p,i)=>`Point ${i+1} : côté ${SIDE[p.s]}, sur ${p.on} ; proches : ${p.nb.mus.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; repères osseux : ${p.nb.lm.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; coordonnées (${f1(p.p.x)}, ${f1(p.p.y)}, ${f1(p.p.z)})`).join('\n');
   const mob=true,ok=mob?$('m-copied'):$('copied'),ta=mob?$('m-ta'):$('ta');
   try{if(!navigator.clipboard)throw 0;await navigator.clipboard.writeText(txt);ta.classList.remove('show');ok.textContent='Copié';ok.hidden=false}catch(err){ta.value=txt;ta.classList.add('show');ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length)}catch(e2){}ok.textContent='Sélectionne et copie :';ok.hidden=false}
 };
@@ -499,7 +500,7 @@ $('ctx').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b
   syncMobile()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx()});
 stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()});
-const REGM=[['Tête et cou',['Tête, visage','Tête, mastication','Œil','Cou','Nuque']],['Tronc',['Thorax','Abdomen','Dos','Plancher pelvien']],['Membre supérieur',['Épaule et omoplate','Bras','Avant-bras','Main']],['Membre inférieur',['Hanche et fesse','Cuisse','Jambe','Pied, plante','Pied, dessus']],['Tendons, ligaments',['Tendons, aponévroses, rétinaculums (blanc)','Ligaments et articulations (blanc)','Insertions musculaires (Z-Anatomy)']],['Squelette',['Squelette']]];
+const REGM=[['Tête et cou',['Tête, visage','Tête, mastication','Œil','Cou','Nuque']],['Tronc',['Thorax','Abdomen','Dos','Plancher pelvien et périnée']],['Membre supérieur',['Épaule et omoplate','Bras','Avant-bras','Main']],['Membre inférieur',['Hanche et fesse','Cuisse','Jambe','Pied, plante','Pied, dessus']],['Tendons, ligaments',['Tendons, aponévroses, rétinaculums (blanc)','Ligaments et articulations (blanc)','Insertions musculaires (Z-Anatomy)']],['Squelette',['Squelette']]];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NAV={};
 function draw(id){const st=NAV[id],pg=st[st.length-1];$(id+'-body').innerHTML=(st.length>1?`<button class="nb" data-back="1">‹ ${esc(st[st.length-2].t)}</button><div class="nt">${esc(pg.t)}</div>`:'')+pg.h();if(pg.after)pg.after()}
@@ -508,19 +509,29 @@ const isOn=k=>chipOn[k]!==false;
 const secKeys=t=>{const s=SECT.find(x=>x[0]===t);return s?s[1].filter(k=>firstPart(k)):[]};
 const firstPart=k=>parts.find(p=>p.k===k);
 const swc=ks=>{const n=ks.filter(isOn).length;return n===ks.length?'on':n?'mixed':''};
-const regKeys=r=>r[1].flatMap(secKeys);
+const alKeys=t=>(LAL[SKEY[t]]||[]).flatMap(x=>x[1]);
+const regKeys=r=>[...new Set(r[1].flatMap(t=>secKeys(t).filter(k=>!alKeys(t).includes(k))))];
 function setKeys(ks,on){ks.forEach(k=>{chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on))});applyVis();need=true}
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
-const tgRow=k=>{const p=firstPart(k),c=isB(k)&&BGC[k.slice(2)]?BGC[k.slice(2)][1]:p.c;return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(c)}"></i><span>${esc(LAB[k]||p.n)}${chipT[k]&&isOn(k)?' <em class="tr">transparent</em>':''}</span><b>✓</b></button>`};
+const rk=k=>LAY[k]?LAY[k][1]:(SUPERF.includes(k)?1:2);
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const tgRow=k=>{const p=firstPart(k),c=isB(k)&&BGC[k.slice(2)]?BGC[k.slice(2)][1]:p.c;return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(c)}"></i><span>${esc(LAB[k]||p.n)}${chipT[k]&&isOn(k)?' <em class="tr">transparent</em>':''}</span>${LAY[k]?`<small>plan ${LAY[k][1]}</small>`:''}<b>✓</b></button>`};
 // --- Muscles : régions > groupes > muscles, avec recherche
 const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" placeholder="Rechercher un muscle, un tendon…" autocomplete="off"><div id="m-res"></div><div id="m-home"><div class="mini"><button data-act="all">Tout afficher</button><button data-act="none">Tout masquer</button><button data-act="deep">Profonds</button></div><div class="grp">${REGM.map((r,i)=>{const ks=regKeys(r);return `<div class="r2"><button class="go" data-reg="${i}"><span>${r[0]}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-sreg="${i}" aria-label="Afficher ou masquer ${r[0]}"></button></div>`}).join('')}</div></div>`,
- after(){const q=$('m-q');q.oninput=()=>{const v=q.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');$('m-home').hidden=!!v;
-  if(!v){$('m-res').innerHTML='';return}const hits=SECT.flatMap(s=>s[1]).filter(k=>firstPart(k)&&(LAB[k]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(v)).slice(0,40);
+ after(){const q=$('m-q');q.oninput=()=>{const v=norm(q.value.trim());$('m-home').hidden=!!v;
+  if(!v){$('m-res').innerHTML='';return}const hits=[...new Set(SECT.flatMap(s=>s[1]))].filter(k=>firstPart(k)&&norm((LAB[k]||'')+' '+(ALI[k]||'')+' '+(LAY[k]?LAY[k][0]:'')).includes(v)).slice(0,40);
   $('m-res').innerHTML=hits.length?`<div class="grp">${hits.map(tgRow).join('')}</div>`:'<p class="cnt">Aucun résultat</p>'}}};
-const layer=(ks,m)=>{ks.forEach(k=>chipT[k]=false);const sup=k=>SUPERF.includes(k);setKeys(ks.filter(k=>m==='all'||(m==='deep'&&!sup(k))||(m==='sup'&&sup(k))),true);setKeys(ks.filter(k=>m==='none'||(m==='deep'&&sup(k))||(m==='sup'&&!sup(k))),false)};
-const layerBar=(attr,v)=>`<div class="mini">${[['all','Tout'],['sup','Superficiels'],['deep','Profonds'],['none','Aucun']].map(([m,t])=>`<button data-${attr}="${esc(v)}" data-m="${m}">${t}</button>`).join('')}</div>`;
-const regPage=i=>({t:REGM[i][0],h:()=>layerBar('lreg',i)+`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
-const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t);return layerBar('lsec',t)+`<div class="grp">${ks.map(tgRow).join('')}</div>`}});
+// m : all | none | sup (plan 1 seul) | deep (= p2) | p2, p3, p4 (retire les plans plus superficiels)
+const layer=(ks,m)=>{ks=[...new Set(ks)];ks.forEach(k=>chipT[k]=false);if(m==='deep')m='p2';const n=m[0]==='p'?+m[1]:0;
+  const keep=k=>m==='all'||(m==='sup'&&rk(k)===1)||(n&&rk(k)>=n);setKeys(ks.filter(keep),true);setKeys(ks.filter(k=>!keep(k)),false)};
+const layerBar=(attr,v,ks)=>{const mx=Math.max(1,...(ks||[]).map(rk)),b=([m,t])=>`<button data-${attr}="${esc(v)}" data-m="${m}">${t}</button>`;
+  return `<div class="mini">${[['all','Tout'],['sup','Plan 1'],['none','Aucun']].map(b).join('')}</div>`+(mx>1?`<div class="mini pl"><span>Retirer</span>${[['p2','plan 1'],['p3','plans 1–2'],['p4','plans 1–3']].slice(0,mx-1).map(b).join('')}</div>`:'')};
+const regPage=i=>({t:REGM[i][0],h:()=>layerBar('lreg',i,regKeys(REGM[i]))+`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
+const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t),al=(LAL[SKEY[t]]||[]).flatMap(x=>x[1]);const own=ks.filter(k=>!al.includes(k));
+  const groups=[];own.forEach(k=>{const g=LAY[k]?LAY[k][0]:'';let G=groups.find(x=>x[0]===g);if(!G)groups.push(G=[g,[]]);G[1].push(k)});
+  (LAL[SKEY[t]]||[]).forEach(([g,a])=>{const x=a.filter(k=>ks.includes(k));if(x.length)groups.push([g,x])});
+  return layerBar('lsec',t,ks)+groups.map(([g,x])=>(g?`<h4>${esc(g)}</h4>`:'')+`<div class="grp">${x.sort((a,b)=>rk(a)-rk(b)).map(tgRow).join('')}</div>`).join('')}});
+const SKEY={'Épaule et omoplate':'shoulder'};
 NAV['m-mus']=[musRoot];
 $('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.back){NAV['m-mus'].pop();draw('m-mus');return}
@@ -531,14 +542,14 @@ $('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.ssec){const ks=secKeys(d.ssec);setKeys(ks,swc(ks)!=='on');draw('m-mus');return}
   if(d.lreg!==undefined){layer(regKeys(REGM[+d.lreg]),d.m);draw('m-mus');return}
   if(d.lsec){layer(secKeys(d.lsec),d.m);draw('m-mus');return}
-  if(d.act){if(d.act==='all'){Object.keys(chipT).forEach(k=>chipT[k]=false);setKeys([...KEYS(),...BKEYS()].filter(k=>!DEF_OFF.includes(k)),true)}else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep'){const ks=KEYS();setKeys(ks.filter(k=>!SUPERF.includes(k)),true);setKeys(ks.filter(k=>SUPERF.includes(k)),false)}draw('m-mus')}});
+  if(d.act){if(d.act==='all'){Object.keys(chipT).forEach(k=>chipT[k]=false);setKeys([...KEYS(),...BKEYS()].filter(k=>!DEF_OFF.includes(k)),true)}else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep')layer(KEYS().filter(k=>!DEF_OFF.includes(k)),'p2');draw('m-mus')}});
 // --- Vues : côté + vue d'ensemble > régions > vues et modes focus
 const VREG=[...$('preset-view').querySelectorAll('optgroup')].map(g=>g.label);
 const vOpts=l=>[...$('preset-view').querySelectorAll(`optgroup[label="${l}"] option`)],fOpts=l=>[...$('fmode').querySelectorAll(`optgroup[label="${l}"] option`)];
 const cap=t=>t.replace(/^./,c=>c.toUpperCase());
 const viewRoot={t:'Vues',h:()=>{const sd=focus||$('side').value;return `<div class="seg" style="margin-bottom:8px"><button data-skel="0" class="${skel?'':'on'}">Corps</button><button data-skel="1" class="${skel?'on':''}">Squelette</button></div><div class="seg" id="m-seg"><button data-side="D" class="${sd==='D'?'on':''}">Côté droit</button><button data-side="G" class="${sd==='G'?'on':''}">Côté gauche</button></div><h4>Affichage</h4><div class="grp"><button class="row ${!focus?'on':''}" data-act="overview">Vue d'ensemble</button>${fmode?`<button class="row" data-f="">Quitter le focus ${esc(FOC[fmode].n)}</button>`:''}</div><h4>Insertions musculaires</h4><div class="grp"><button class="row ${isOn('io')?'on':''}" data-ins="io"><span><b style="color:#d8342c">●</b> Origines</span></button><button class="row ${isOn('ie')?'on':''}" data-ins="ie"><span><b style="color:#2f6fde">●</b> Terminaisons</span></button></div><h4>Régions</h4><div class="grp">${VREG.map((l,i)=>`<div class="r2"><button class="go" data-vreg="${i}"><span>${esc(l)}</span><small>${vOpts(l).length} vues · ${fOpts(l).length} focus</small><em>›</em></button></div>`).join('')}</div>`}};
 const V2M={'Tête et cou':0,'Épaule et bras':2,'Tronc':1,'Hanche et jambe':3};
-const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Muscles de la région</h4><div class="grp"><button class="row" data-vl="deep">Couche profonde</button><button class="row" data-vl="sup">Couche superficielle</button><button class="row" data-vl="all">Tout afficher</button></div><h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
+const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Muscles de la région</h4><div class="grp"><button class="row" data-vl="sup">Plan superficiel seul</button><button class="row" data-vl="p2">Retirer le plan 1</button><button class="row" data-vl="p3">Retirer les plans 1 et 2</button><button class="row" data-vl="p4">Plan le plus profond seul</button><button class="row" data-vl="all">Tout afficher</button></div><h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
 NAV['m-views']=[viewRoot];
 $('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.back){NAV['m-views'].pop();draw('m-views');return}

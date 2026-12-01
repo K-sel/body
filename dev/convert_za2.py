@@ -8,6 +8,12 @@ import numpy as np, pyfqmr
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(__file__))
 from za_names import *
+from za_layout import LAYOUT, ALIAS_SECT, NAME, ALIAS
+# clé -> (section, loge, rang)
+LAY = {k: (sec, loge, r) for sec, lg in LAYOUT.items() for loge, ks in lg for k, r in ks}
+_mk = {v[0] for v in MUS.values() if v[2] != W}
+assert not (_mk - set(LAY)), ('muscles sans rang', sorted(_mk - set(LAY)))
+assert not (set(LAY) - _mk), ('rang sans muscle', sorted(set(LAY) - _mk))
 
 npz, patchf, bpzip, bplist, outdir = sys.argv[1:6]
 R = float(os.environ.get('RATIO', '0.3'))
@@ -30,15 +36,19 @@ PAIRS = [('right femur','Femur.r'),('right tibia','Tibia.r'),('right fibula','Fi
 ('right calcaneus','Calcaneus.r'),('right talus','Talus.r'),('right first metatarsal bone','First metatarsal bone.r'),('right fifth metatarsal bone','Fifth metatarsal bone.r'),
 ('sacrum','Sacrum')]
 A = np.array([zv(b).mean(0) * 1000 for a, b in PAIRS]); B = np.array([bp_c(a) for a, b in PAIRS])
+# Similitude contrainte : rotation autour de l'axe latéral seulement et plan sagittal conservé (x=0 Z-Anatomy -> x=0 app).
+# Une similitude libre inclinait légèrement le plan médian ; le miroir gauche (x -> -x) ne rejoignait plus les os médians (bug de la face).
 ma, mb = A.mean(0), B.mean(0); Ac, Bc = A - ma, B - mb
-U, S, Vt = np.linalg.svd(Bc.T @ Ac); Dm = np.eye(3); Dm[2, 2] = np.sign(np.linalg.det(U @ Vt))
-Rot = U @ Dm @ Vt; sc = (S * np.diag(Dm)).sum() / (Ac ** 2).sum()
+H = Bc[:, 1:].T @ Ac[:, 1:]; U2, S2, Vt2 = np.linalg.svd(H); D2 = np.eye(2); D2[1, 1] = np.sign(np.linalg.det(U2 @ Vt2))
+R2 = U2 @ D2 @ Vt2; Rot = np.eye(3); Rot[1:, 1:] = R2
+sc = ((S2 * np.diag(D2)).sum() + (Ac[:, 0] * Bc[:, 0]).sum()) / (Ac ** 2).sum()
 res = np.linalg.norm((sc * (Rot @ Ac.T)).T + mb - B, axis=1)
 print('alignement: échelle %.4f, résidu moyen %.1f mm, max %.1f mm' % (sc, res.mean(), res.max()))
+ma[0] = 0.0; mb[0] = 0.0
 C = np.array([0.0, -75.0, 760.0])
 def tf(P):  # Z-Anatomy (m) -> repère de l'app (mm) : x, haut, avant
     p = (sc * (Rot @ (np.asarray(P, dtype=np.float64) * 1000 - ma).T)).T + mb
-    return np.stack([p[:, 0] - C[0], p[:, 2] - C[2], -(p[:, 1] - C[1])], 1)
+    return np.stack([p[:, 0], p[:, 2] - C[2], -(p[:, 1] - C[1])], 1)
 
 # ---------- 2. sélection ----------
 sel = []  # (kind, base, side, key, fr, color, white?)
@@ -47,7 +57,7 @@ for i, (n, k) in enumerate(zip(names, kinds)):
     if k == 'ins':
         mm = re.match(r'(.+)\.([oe])(\d*)(r?)$', n)
         if not mm: continue
-        b0 = mm.group(1); fr0 = MUS[b0][1] if b0 in MUS else INSX.get(b0)
+        b0 = mm.group(1); fr0 = NAME.get(MUS[b0][0], MUS[b0][1]) if b0 in MUS else INSX.get(b0)
         if not fr0: unknown['I:' + b0] += 1; continue
         orig = mm.group(2) == 'o'
         sel.append((i, 'ins', n, 'D' if mm.group(4) else '', 'io' if orig else 'ie', ('Origine : ' if orig else 'Terminaison : ') + fr0, 'ins', 0)); continue
@@ -60,7 +70,10 @@ for i, (n, k) in enumerate(zip(names, kinds)):
         if cx < -0.01: side = 'D'
     if k == 'muscle':
         if base not in MUS: unknown['M:' + base] += 1; continue
-        key, fr, sec, sup = MUS[base]; sel.append((i, 'mus' if sec != W else 'white', base, side, key, fr, sec, sup))
+        key, fr, sec, sup = MUS[base]
+        if key in LAY: sec = LAY[key][0]; sup = int(LAY[key][2] == 1)
+        if key in NAME and not key in ('ga', 'ge'): fr = NAME[key]
+        sel.append((i, 'mus' if sec != W else 'white', base, side, key, fr, sec, sup))
     elif k == 'joint':
         if base.startswith('Nucleus pulposus') or base in ('Frenula capsulae', 'Infrapatellar fat pad'): continue
         mm = re.match(r'Intervertebral disc (.+)$', base)
@@ -77,6 +90,30 @@ for i, (n, k) in enumerate(zip(names, kinds)):
         sel.append((i, kind, base, side, 'o:' + bone_group(base), fr, 'skel', 0))
 if unknown: print('ignorés (non traduits):', sorted(unknown))
 
+# ---------- 2b. crâne de Mariano Coretti (optionnel : SKULL=coretti.npz) ----------
+COR = None
+if os.environ.get('SKULL'):
+    import coretti
+    COR = coretti.load(os.environ['SKULL'])
+    tgt = {}
+    for j, n in enumerate(names):
+        if kinds[j] != 'bone': continue
+        b = re.sub(r'\.(r|l)$', '', n)
+        if b not in coretti.REPL or re.match(r'(Upper|Lower) ', b): continue
+        V = tf(zv(n))
+        if n.endswith('.r'):
+            tgt[(b, 'D')] = V; tgt[(b, 'G')] = V * [-1, 1, 1]
+        else: tgt[(b, '')] = V
+    if ('Maxilla', 'D') in tgt: tgt[('Maxilla', '')] = np.concatenate([tgt.pop(('Maxilla', 'D')), tgt.pop(('Maxilla', 'G'))])
+    cf, rep_ = coretti.align(COR, tgt); print(rep_)
+    sel = [x for x in sel if not (x[1] in ('bone', 'tooth') and x[2] in coretti.REPL)]
+    for cn, (b, sd) in sorted(coretti.ALL.items()):
+        if cn not in COR: print('Coretti absent', cn); continue
+        kd = 'tooth' if cn in coretti.TEETH else 'bone'
+        fr = 'Maxillaires (droit et gauche)' if cn == 'Mascella' else bone_fr(b)
+        sel.append((('C', cn), kd, b, sd, 'o:' + bone_group(b), fr, 'skel', 0))
+QS = 4  # positions en quarts de millimètre (Int16) ; l'app divise par 10*q
+
 # ---------- 3. couleurs ----------
 BONE, CART, TOOTH, WHITE, LIGC, CAPC, DISC = 0xd9cdb2, 0xcfdade, 0xf3efe2, 0xf4f4f0, 0xf6f6f0, 0xe3eaed, 0xd6e4ea
 col = {}; pi = collections.defaultdict(int)
@@ -89,12 +126,15 @@ COLK = {'ins': 0, 'bone': BONE, 'cart': CART, 'tooth': TOOTH, 'white': WHITE, 'l
 
 # ---------- 4. maillages (soudure + décimation) ----------
 def load(i):
-    V = d['V'][d['vo'][i]:d['vo'][i] + d['vn'][i]].astype(np.float64); F = d['F'][d['fo'][i]:d['fo'][i] + d['fn'][i]].astype(np.int64)
-    V = tf(V); Fr = F.copy()
+    if isinstance(i, tuple):  # pièce Coretti
+        V, F = COR[i[1]]; V = cf(V); M0 = np.full(len(F), -1)
+    else:
+        V = d['V'][d['vo'][i]:d['vo'][i] + d['vn'][i]].astype(np.float64); F = d['F'][d['fo'][i]:d['fo'][i] + d['fn'][i]].astype(np.int64)
+        V = tf(V); M0 = d['M'][d['fo'][i]:d['fo'][i] + d['fn'][i]]
     va = np.round(V, 1); uv, inv = np.unique(va, axis=0, return_inverse=True); F = inv.reshape(-1)[F]
     keep = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[keep]
     V = uv; nt = len(F)
-    M = d['M'][d['fo'][i]:d['fo'][i] + d['fn'][i]][keep]
+    M = M0[keep]
     return V, F, nt, M
 
 pos = []; ind = []; parts = []; nvt = 0; flags = []
@@ -102,7 +142,7 @@ bbmin = np.full(3, 1e9); bbmax = np.full(3, -1e9)
 rawc = {}
 for (i, kind, base, side, key, fr, sec, sup) in sel:
     V, F, nt, M = load(i)
-    mn = [MATS[x] for x in M]
+    mn = [MATS[x] if x >= 0 else '' for x in M]
     flagT = np.zeros(len(F), np.uint8)
     for j, nmat in enumerate(mn):
         if nmat == 'Tendon': flagT[j] = 1
@@ -118,8 +158,9 @@ for (i, kind, base, side, key, fr, sec, sup) in sel:
     if kind in ('bone','cart','tooth'): rawc[(base, side)] = V
     SKULL = ('Frontal bone','Parietal bone','Temporal bone','Occipital bone','Sphenoid bone','Ethmoid bone','Mandible','Maxilla','Zygomatic bone',
              'Nasal bone','Lacrimal bone','Palatine bone','Vomer','Inferior nasal concha bone','Hyoid bone','Thyroid cartilage','Cricoid cartilage','Atlas (C1)','Axis (C2)')
-    if kind == 'tooth' or base in SKULL: r, cap = 1.0, 10**9          # crâne et dents : pleine résolution
-    elif kind in ('bone', 'cart'): r, cap = float(os.environ.get('RBONE', '0.5')), 8000
+    if isinstance(i, tuple): r, cap = (1.0, 900) if kind == 'tooth' else (float(os.environ.get('CRATIO', '0.25')), 10**9)  # Coretti : décimé
+    elif kind == 'tooth' or base in SKULL: r, cap = 1.0, 10**9          # crâne et dents : pleine résolution
+    elif kind in ('bone', 'cart'): r, cap = float(os.environ.get('RBONE', '1.0')), 10**9   # os : pleine résolution Z-Anatomy
     else: r, cap = R, int(os.environ.get('CAP', '4000'))
     target = min(max(80 if kind in ('lig', 'cap', 'disc') else 160, int(nt * r)), cap)
     if nt > target:
@@ -128,13 +169,14 @@ for (i, kind, base, side, key, fr, sec, sup) in sel:
         v, f, _ = ms.getMesh(); u, inv = np.unique(f.reshape(-1), return_inverse=True); V = v[u]; F = inv.reshape(-1, 3)
         _, nn = cKDTree(V0).query(V); vflag = vflag[nn]
     if len(V) > 65535: raise SystemExit(f'trop de sommets: {base}')
-    q = np.round(V).astype(np.int64)
+    q = np.round(V * QS).astype(np.int64)
     assert np.abs(q).max() < 32767
     c = col.get(key) if kind == 'mus' else (BCOL[key] if kind in ('bone','cart','tooth') and False else COLK[kind])
     if kind == 'ins': c = 0xd8342c if key == 'io' else 0x2f6fde
     pj = {'k': key, 's': side, 'n': fr, 'c': int(c), 'vo': nvt, 'vc': len(q), 'fo': len(ind) * 3 if False else sum(len(x) for x in ind), 'fc': int(F.size)}
     if fn: pj['f'] = fn
     if vflag.any(): pj['t'] = 1
+    if isinstance(i, tuple) and side: pj['nm'] = 1   # Coretti : les deux côtés sont des pièces réelles, pas de miroir
     parts.append(pj); flags.append(vflag)
     pos.append(q.reshape(-1)); ind.append(F.reshape(-1).astype(np.int64)); nvt += len(q)
     bbmin = np.minimum(bbmin, V.min(0)); bbmax = np.maximum(bbmax, V.max(0))
@@ -151,7 +193,10 @@ for en, fr in LMK:
     p = tf(np.array([P[k][0]]))[0]
     if p[0] > 15: continue
     lmD.append([fr, cm(p)])
-def bvert(base, side='D'): return rawc[(base, side)]
+def bvert(base, side='D'):
+    if (base, side) not in rawc and (base, '') in rawc:  # os médian chez Coretti (maxillaires soudés) : moitié droite
+        V = rawc[(base, '')]; return V[V[:, 0] < 0]
+    return rawc[(base, side)]
 def mid(base): return rawc[(base, '')]
 pa = bvert('Patella'); lmD.append(['Rotule', cm(pa.mean(0))])
 tib = bvert('Tibia'); tmax = tib[:, 1].max(); tt = tib[(tib[:, 1] > tmax - 80) & (tib[:, 1] < tmax - 40)]; lmD.append(['Tubérosité tibiale', cm(tt[tt[:, 2].argmax()])])
@@ -200,6 +245,11 @@ for (i, kind, base, side, key, fr, sec, sup) in sel:
     elif kind == 'ins': sect['ins'].append(key); lab[key] = 'Origines musculaires' if key == 'io' else 'Terminaisons musculaires'
     else: sect[sec].append(key); lab[key] = LABEL.get(key, fr)
     if sup: superf.add(key)
+for sec, lg in LAYOUT.items():
+    have = [k for k in sect[sec]]
+    sect[sec] = [k for loge, ks in lg for k, r in ks if k in have]
+for sec, lg in ALIAS_SECT.items():
+    for loge, ks in lg: sect[sec] += [k for k in ks if k in seen]
 for k in ['Lt','Lv','Ld','Ls','Le','Lw','Lh','Lk','La','Lc']:
     pass
 sect['skel'].sort(key=lambda k: list(BGL).index(k[2:]))
@@ -207,8 +257,12 @@ sect['lig'].sort(key=lambda k: ['Lt','Lv','Ld','Ls','Le','Lw','Lh','Lk','La','Lc
 sectl = [[dict(SECTIONS)[s], ks] for s, ks in sect.items() if ks]
 os.makedirs(outdir, exist_ok=True)
 binb = struct.pack(f'<{len(pos)}h', *pos.tolist()) + struct.pack(f'<{len(ind)}H', *ind.tolist()) + np.concatenate(flags).astype(np.uint8).tobytes()
-open(os.path.join(outdir, 'corps.b64.txt'), 'w').write(base64.b64encode(binb).decode())
-json.dump({'v': 2, 'nf': int(len(ind)), 'bgc': {k: [BGL[k][0], BGL[k][1]] for k in BGL}, 'parts': parts, 'nv': int(nvt), 'lm': lm, 'reg': reg, 'bb': bb, 'sect': sectl, 'lab': lab, 'superf': sorted(superf), 'off': off},
+import gzip  # données compressées (gzip), décompressées dans le navigateur (DecompressionStream)
+open(os.path.join(outdir, 'corps.b64.txt'), 'w').write(base64.b64encode(gzip.compress(binb, 9, mtime=0)).decode())
+json.dump({'v': 2, 'q': QS, 'nf': int(len(ind)), 'bgc': {k: [BGL[k][0], BGL[k][1]] for k in BGL}, 'parts': parts, 'nv': int(nvt), 'lm': lm, 'reg': reg, 'bb': bb, 'sect': sectl, 'lab': lab, 'superf': sorted(superf), 'off': off,
+           'lay': {k: [LAY[k][1], LAY[k][2]] for k in seen if k in LAY},
+           'lal': {sec: [[loge, ks] for loge, ks in lg] for sec, lg in ALIAS_SECT.items()},
+           'al': {k: v for k, v in ALIAS.items() if k in seen}},
           open(os.path.join(outdir, 'corps.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('bin %.2f Mo, b64 %.2f Mo' % (len(binb) / 1e6, os.path.getsize(os.path.join(outdir, 'corps.b64.txt')) / 1e6))
 print('bb', bb); print('reg', {k: v for k, v in reg.items()})

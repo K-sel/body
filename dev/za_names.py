@@ -13,9 +13,9 @@ MUS = {
 'Palpebral part of orbicularis oculi': ('oop', "Orbiculaire de l'œil (partie palpébrale)", 'face', 1),
 'Nasalis muscle': ('nas', 'Nasal (muscle)', 'face', 1),
 'Depressor septi nasi': ('dsn', 'Abaisseur du septum nasal', 'face', 0),
-'Levator nasolabialis': ('lnl', "Releveur de la lèvre supérieure et de l'aile du nez", 'face', 1),
-'Levator labii superioris': ('lls', 'Releveur de la lèvre supérieure', 'face', 1),
-'Levator anguli oris': ('lao', "Releveur de l'angle de la bouche", 'face', 0),
+'Levator nasolabialis': ('lnl', "Élévateur de la lèvre supérieure et de l'aile du nez", 'face', 1),
+'Levator labii superioris': ('lls', 'Élévateur de la lèvre supérieure', 'face', 1),
+'Levator anguli oris': ('lao', "Élévateur de l'angle de la bouche", 'face', 0),
 'Zygomaticus major muscle': ('zma', 'Grand zygomatique', 'face', 1),
 'Zygomaticus minor muscle': ('zmi', 'Petit zygomatique', 'face', 1),
 'Risorius muscle': ('ris', 'Risorius', 'face', 1),
@@ -31,7 +31,7 @@ MUS = {
 'Medial pterygoid muscle': ('ptm', 'Ptérygoïdien médial', 'jaw', 0),
 'Superior head of lateral pterygoid muscle': ('pls', 'Ptérygoïdien latéral (chef supérieur)', 'jaw', 0),
 'Inferior head of lateral pterygoid muscle': ('pli', 'Ptérygoïdien latéral (chef inférieur)', 'jaw', 0),
-'Levator palpebrae superioris': ('lps', 'Releveur de la paupière supérieure', 'eye', 0),
+'Levator palpebrae superioris': ('lps', 'Élévateur de la paupière supérieure', 'eye', 0),
 'Superior rectus muscle': ('rsu', "Droit supérieur de l'œil", 'eye', 0),
 'Inferior rectus muscle': ('rin', "Droit inférieur de l'œil", 'eye', 0),
 'Medial rectus muscle': ('rme', "Droit médial de l'œil", 'eye', 0),
@@ -264,7 +264,7 @@ MUS = {
 SECTIONS = [
  ('face', 'Tête, visage'), ('jaw', 'Tête, mastication'), ('eye', 'Œil'), ('neck', 'Cou'), ('nape', 'Nuque'),
  ('shoulder', 'Épaule et omoplate'), ('thorax', 'Thorax'), ('abs', 'Abdomen'), ('back', 'Dos'),
- ('arm', 'Bras'), ('forearm', 'Avant-bras'), ('hand', 'Main'), ('pelvis', 'Plancher pelvien'),
+ ('arm', 'Bras'), ('forearm', 'Avant-bras'), ('hand', 'Main'), ('pelvis', 'Plancher pelvien et périnée'),
  ('hip', 'Hanche et fesse'), ('thigh', 'Cuisse'), ('leg', 'Jambe'), ('sole', 'Pied, plante'), ('dorsum', 'Pied, dessus'),
  ('white', 'Tendons, aponévroses, rétinaculums (blanc)'), ('lig', 'Ligaments et articulations (blanc)'),
 ]
@@ -494,7 +494,7 @@ BONES = {'Femur':'Fémur','Fibula':'Fibula (péroné)','Tibia':'Tibia','Patella'
 'Inferior nasal concha bone':'Cornet nasal inférieur','Hyoid bone':'Os hyoïde','Thyroid cartilage':'Cartilage thyroïde (pomme d\'Adam)',
 'Cricoid cartilage':'Cartilage cricoïde','Nasal septal cartilage':'Cartilage septal du nez','Major alar cartilage':'Grand cartilage alaire du nez'}
 TEETH = {'medial incisor':'Incisive centrale','lateral incisor':'Incisive latérale','canine':'Canine','first premolar':'1re prémolaire',
-'second premolar':'2e prémolaire','first molar tooth':'1re molaire','second molar tooth':'2e molaire'}
+'second premolar':'2e prémolaire','first molar tooth':'1re molaire','second molar tooth':'2e molaire','third molar tooth':'3e molaire (dent de sagesse)'}
 BONE_EXCL = ('Incus','Malleus','Stapes','cells of ethmoid','Sinus of','Arytenoid','Corniculate','Lateral process of nasal septal')
 
 import re
