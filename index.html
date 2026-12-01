@@ -72,7 +72,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* mobile : menus compacts pour laisser voir le corps */
 .ctx.sheetm{right:auto!important;width:min(330px,calc(100% - 84px));display:grid;grid-template-columns:1fr 1fr;gap:2px;max-height:56svh;padding:5px;border-radius:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .ctx.sheetm button{min-height:44px!important;font-size:13.5px!important;line-height:1.2;padding:5px 7px;gap:7px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
-.ctx.sheetm .ch,.ctx.sheetm .cf,.ctx.sheetm hr,.ctx.sheetm .undo{grid-column:1/-1}.ctx.sheetm .ch button{background:none}.ctx.sheetm .sub{display:none}.ctx.sheetm hr{display:none}.ctx.sheetm button svg{width:16px;height:16px}
+.ctx.sheetm .ch,.ctx.sheetm .cf,.ctx.sheetm hr,.ctx.sheetm .undo{grid-column:1/-1}.ctx.sheetm .cx{width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;flex:none;justify-content:center;border-radius:50%!important;font-size:13px!important}.ctx.sheetm .sub{display:none}.ctx.sheetm hr{display:none}.ctx.sheetm button svg{width:16px;height:16px}
 .ctx.sheetm .ct{font-size:13px!important;padding:4px 0}.ctx.sheetm .cf{font-size:11.5px}
 .ctx.sheetm hr{margin:2px 6px}
 @media (max-width:600px){
@@ -1557,14 +1557,17 @@ renderer.domElement.addEventListener('pointerup',e=>{
   hidePop();
   // un toucher ouvre le menu du muscle ; deux touchers rapides posent un point
   const now=performance.now(),cx=e.clientX,cy=e.clientY;
-  if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(h0)putPin(h0);return}
+  // tactile : toucher = menu, double toucher = point ; souris : clic = point, double clic = surbrillance
+  if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(touch){if(h0)putPin(h0)}else selHL(h0?h0.object:null);return}
   if(tapT)clearTimeout(tapT.id);
   const h=hit(e);
-  if(!touch){selHL(h?h.object:null);tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null},330)};return}  // souris : un clic met en surbrillance
+  if(!touch){if(!h)selHL(null);tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)putPin(h)},330)};return}
   tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)openCtx(h.object,cx,cy,h.point)},330)};
 });
 let tapT=null,selMesh=null;
-function selHL(m){if(selMesh&&selMesh!==lpMesh)selMesh.material.emissive.setHex(0);selMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}  // même surbrillance que l'appui long
+const HLW=new THREE.Color(0xffffff);
+function selHL(m){if(selMesh){const mt=selMesh.material;if(mt.userData.c0!==undefined){mt.color.setHex(mt.userData.c0);delete mt.userData.c0}if(selMesh!==lpMesh)mt.emissive.setHex(0)}
+  selMesh=m;if(m){const mt=m.material;mt.userData.c0=mt.color.getHex();mt.color.lerp(HLW,.55);mt.emissive.setHex(0x6a6a6a)}need=true}  // surbrillance blanche bien visible
 function putPin(h){const s=h.object.userData.s||(h.point.x<0?'D':'G');
   const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
   if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
@@ -1624,7 +1627,6 @@ function openCtx(mesh,x,y,pt){ctxHit=pt?{object:mesh,point:pt.clone()}:null;
   c.innerHTML=`<div class="ch"><div class="ct">${esc(nm)}</div><button class="cx" data-c="close" aria-label="Fermer">✕</button></div>
    ${UNDO.length?`<button class="undo" data-c="undo">${IC.back}Retour<span class="sub">${esc(UNDO[UNDO.length-1].lbl)}</span></button><hr>`:''}
    ${mesh.userData.f?`<div class="cf">Fonction (Z-Anatomy) : ${esc(mesh.userData.f)}</div>`:''}
-   ${pt?`<button data-c="pin">${IC.pin}Poser un point</button>`:''}
    <button data-c="hide">${IC.eye}${isB(k)?'Masquer : '+esc(LAB[k]):'Masquer'}</button>
    <button data-c="ghost">${IC.ghost}${chipT[k]?'Rendre opaque':'Transparence légère'}</button>
    ${!isB(k)?`<button data-c="solo">${IC.solo}Afficher seul</button>`:''}
