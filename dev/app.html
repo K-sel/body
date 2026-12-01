@@ -1,0 +1,477 @@
+<title>Corps humain 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday, outil personnel pour pointer une douleur
+   IDEA planche d'atlas anatomique qu'on tourne entre les mains et sur laquelle on pose une épingle
+   PICTURE la hanche droite en 3D réelle (BodyParts3D), grande, rotative, épingles rouges posées au clic
+   COLOUR fond papier clair / nuit ardoise, muscles colorés par groupe, épingle rouge vif
+   TYPE Hanken Grotesk 700 titre + Hanken Grotesk texte
+   LAYOUT laptop : modèle 3D à gauche (2/3), panneau légende + points à droite ; phone : modèle puis panneau */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#11161a);--panel:light-dark(#ffffff,#1a2126);--ink:light-dark(#18201f,#e6ece9);--muted:light-dark(#5c6866,#9aa8a5);--line:light-dark(#dcdfd8,#2b3439);--stage:light-dark(#ebeee8,#161d22);--acc:light-dark(#0f6b5c,#4fc2a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.lead{margin:0 0 16px;color:var(--muted);max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:min(78vh,720px);min-height:420px;background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.views{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap}
+.hint{position:absolute;left:10px;bottom:10px;right:10px;font-size:13px;color:var(--muted)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;pointer-events:none}
+[hidden]{display:none!important}
+button{font:inherit;font-size:14px;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:14px}
+.panel h2{font-size:17px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:32px;padding:4px 10px}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip[aria-pressed=false]{opacity:.45}
+ol.pts{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}
+ol.pts b{font-weight:600}
+.empty,.note{font-size:13px;color:var(--muted);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+textarea{position:absolute;left:-9999px}
+textarea.show{position:static;left:auto;width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);color:var(--ink)}
+.pop{position:absolute;z-index:3;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:14px}
+.pop button{min-height:36px}
+.pop .danger{background:#e8202a;color:#fff;border-color:#e8202a}
+
+.m-ui{display:none}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.stage canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media all{
+html,body{height:100%;overflow:hidden}
+.band{padding:0;max-width:none}
+.band>h1,.band>.lead,.panel,.views{display:none!important}
+.grid{display:block}
+.stage{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+.hint{left:12px;right:auto;width:fit-content;max-width:calc(100% - 84px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font:12px/1.35 -apple-system,system-ui,sans-serif;background:color-mix(in srgb,var(--panel) 75%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:10px;padding:6px 9px}
+.hint{display:none!important}
+#m-empty{display:none!important}
+.tip.lp{font:600 15px/1.3 -apple-system,system-ui,sans-serif;padding:7px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:4}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.m-ui{display:block;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.fabs{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;flex-direction:column;gap:10px}
+.fab{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.fab svg{width:22px;height:22px}
+.fab[aria-expanded=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e8202a;color:#fff;font:600 11px/18px -apple-system,system-ui,sans-serif;padding:0 5px}
+.sheet{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 68px);width:min(330px,calc(100vw - 92px));max-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);transform-origin:top right;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h4{font-size:13px;color:var(--muted);font-weight:500;margin:14px 6px 6px}
+.grp{background:var(--panel);border-radius:10px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:44px;padding:10px 12px;font-size:16px;border-bottom:.5px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.on::after{content:"✓";color:var(--acc);font-weight:600;margin-left:8px}
+.row.danger{color:#e8202a}
+.nb{border:0;background:none;color:var(--acc);font-size:16px;min-height:40px;padding:4px 6px;display:inline-flex;align-items:center;gap:2px;font-weight:500}
+.nt{font-size:20px;font-weight:700;margin:2px 6px 10px;letter-spacing:-.01em}
+.srch{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:10px;border:0;background:color-mix(in srgb,var(--line) 70%,transparent);color:var(--ink);margin-bottom:10px}
+.srch:focus{outline:2px solid var(--acc)}
+.r2{display:flex;align-items:center;border-bottom:.5px solid var(--line)}.r2:last-child{border-bottom:0}
+.r2 .go{flex:1;display:flex;align-items:center;gap:8px;border:0;border-radius:0;background:none;color:var(--ink);min-height:48px;padding:8px 6px 8px 12px;font-size:16px;text-align:left}
+.r2 .go span{flex:1}.r2 .go small{color:var(--muted);font-size:13px}.r2 .go em{font-style:normal;color:var(--muted);font-size:20px;line-height:1}
+.sw{flex:none;width:44px;height:26px;min-height:26px;border-radius:13px;border:0;padding:0;margin-right:12px;background:color-mix(in srgb,var(--line) 90%,transparent);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw.on{background:#34c759}.sw.on::after{transform:translateX(18px)}.sw.mixed{background:#a6dfb4}.sw.mixed::after{transform:translateX(9px)}
+.tg{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;color:var(--ink);min-height:44px;padding:8px 12px;font-size:15px;text-align:left;border-bottom:.5px solid var(--line)}
+.tg:last-child{border-bottom:0}.tg i{flex:none;width:14px;height:14px;border-radius:4px;outline:1px solid var(--line)}.tg span{flex:1}
+.tg b{color:var(--acc);font-weight:700}.tg.off{color:var(--muted)}.tg.off i{opacity:.35}.tg.off b{visibility:hidden}
+.mini{display:flex;gap:8px;margin:0 0 10px}.mini button{flex:1;border:0;border-radius:9px;background:var(--panel);color:var(--ink);min-height:38px;font-size:14px;padding:6px 4px}
+.cnt{color:var(--muted);font-size:13px;margin:-6px 6px 10px}
+.grp .gh{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 12px 4px;border-bottom:.5px solid var(--line)}
+.seg{display:flex;background:color-mix(in srgb,var(--line) 80%,transparent);border-radius:9px;padding:2px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);min-height:34px;border-radius:7px;font-size:14px}
+.seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+.sheet .chips{gap:6px}.sheet .chip{min-height:38px;font-size:14px}
+.sheet .chipsec h3{margin:12px 4px 4px}
+.sheet ol.pts{background:var(--panel);border-radius:10px;padding:0 0 0 30px;margin:0 0 10px;font-size:15px;gap:0}
+.sheet ol.pts:empty{display:none}
+.sheet ol.pts li{min-height:44px;padding:4px 4px 4px 0;border-bottom:.5px solid var(--line)}
+.sheet ol.pts li:last-child{border-bottom:0}
+.sheet ol.pts li>*{vertical-align:middle}
+.sheet ol.pts li span{display:inline-block;width:calc(100% - 44px);padding:8px 0}
+.sheet ol.pts .del{width:36px;height:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--muted);font-size:15px;float:right;margin-top:2px}
+.sheet .note,.sheet .empty{margin:8px 6px}
+#m-ta{position:static;left:auto;width:100%;min-height:120px;display:none;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);padding:8px;background:var(--panel);color:var(--ink)}
+#m-ta.show{display:block}
+}
+.lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.del{min-height:28px;padding:2px 8px;font-size:12px;margin-left:6px}
+
+.lbl.flash{background:#111;box-shadow:0 0 0 3px #e8202a}
+#delmode[aria-pressed=true]{background:#e8202a;color:#fff;border-color:#e8202a}
+.stage.deleting canvas{cursor:crosshair}
+.lbl{position:absolute;left:0;top:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8202a;color:#fff;font:700 12px/20px "Hanken Grotesk",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+</style>
+
+<style>
+.chipsec{display:grid;gap:6px}
+.chipsec h3{font-size:13px;font-weight:600;color:var(--muted);margin:4px 0 0}
+select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%}
+.views select{min-width:0}
+</style>
+<div class="band">
+<h1>Membres inférieurs 3D</h1>
+<p class="lead">Modèle anatomique réel des deux jambes, du bassin aux orteils. Choisis une vue ou touche une jambe pour l'isoler, puis touche l'endroit exact de ta douleur pour y poser une épingle. Dézoome pour revenir aux deux jambes.</p>
+<div class="grid">
+  <div class="stage" id="stage">
+    <div class="load" id="load">Chargement du modèle…</div>
+    <div class="views">
+      <button id="overview">Vue d'ensemble</button>
+      <select id="side" aria-label="Côté"><option value="D">Côté droit</option><option value="G">Côté gauche</option></select>
+      <select id="preset-view" aria-label="Vue spécifique">
+        <option value="">Vues spécifiques…</option>
+        <optgroup label="Tête et cou"><option value="head-front">Tête, face</option><option value="head-side">Tête, profil</option><option value="face">Visage</option><option value="jaw">Mâchoire (ATM)</option><option value="neck-front">Cou, devant</option><option value="nape">Nuque</option></optgroup>
+        <optgroup label="Épaule et bras"><option value="shoulder-front">Épaule, devant</option><option value="shoulder-side">Épaule, côté</option><option value="shoulder-back">Épaule et omoplate, arrière</option><option value="arm-front">Bras, devant (biceps)</option><option value="arm-back">Bras, arrière (triceps)</option><option value="elbow-out">Coude, extérieur</option><option value="elbow-in">Coude, intérieur</option><option value="forearm-front">Avant-bras, face palmaire</option><option value="forearm-back">Avant-bras, dos</option><option value="wrist">Poignet</option><option value="hand-palm">Paume de la main</option><option value="hand-back">Dos de la main</option><option value="thumb">Pouce</option></optgroup>
+        <optgroup label="Tronc"><option value="chest">Pectoraux</option><option value="ribs">Côtes, flanc</option><option value="abs">Abdominaux</option><option value="upperback">Haut du dos</option><option value="lowerback">Bas du dos (lombaires)</option></optgroup>
+        <optgroup label="Hanche et jambe"><option value="hip-front">Hanche, devant</option><option value="hip-groin">Pli de l'aine</option><option value="hip-side">Hanche, côté extérieur</option><option value="hip-back">Fesse et arrière de la hanche</option><option value="thigh-front">Cuisse, devant</option><option value="thigh-back">Cuisse, arrière (ischio-jambiers)</option><option value="thigh-inner">Cuisse, intérieur (adducteurs)</option><option value="knee-front">Genou, devant</option><option value="knee-back">Genou, arrière</option><option value="leg-front">Jambe, devant (tibia)</option><option value="leg-back">Mollet</option><option value="achilles">Tendon d'Achille</option><option value="ankle-out">Cheville, extérieur</option><option value="ankle-in">Cheville, intérieur</option><option value="foot-top">Pied, dessus</option><option value="foot-sole">Plante du pied</option></optgroup>
+      </select>
+      <select id="fmode" aria-label="Mode focus">
+        <option value="">Mode focus : aucun</option>
+        <optgroup label="Tête et cou"><option value="visage">Focus visage</option><option value="oeil">Focus œil</option><option value="machoire">Focus mâchoire (ATM)</option><option value="cou">Focus cou, devant</option><option value="nuque">Focus nuque</option></optgroup>
+        <optgroup label="Épaule et bras"><option value="coiffe">Focus épaule (coiffe des rotateurs)</option><option value="omoplate">Focus omoplate</option><option value="bras">Focus bras</option><option value="coude">Focus coude</option><option value="avantbras">Focus avant-bras</option><option value="main">Focus poignet et main</option></optgroup>
+        <optgroup label="Tronc"><option value="pecto">Focus pectoraux</option><option value="respi">Focus respiration (diaphragme, intercostaux)</option><option value="abdos">Focus abdominaux</option><option value="hautdos">Focus haut du dos</option><option value="lombaires">Focus lombaires</option><option value="perinee">Focus plancher pelvien</option></optgroup>
+        <optgroup label="Hanche et jambe"><option value="aine">Focus pli de l'aine</option><option value="hanche">Focus fléchisseurs de hanche</option><option value="fessier">Focus fessiers et rotateurs</option><option value="quadri">Focus quadriceps</option><option value="ischios">Focus ischio-jambiers</option><option value="adduct">Focus adducteurs</option><option value="genou">Focus genou</option><option value="mollet">Focus mollet</option><option value="achille">Focus tendon d'Achille</option><option value="fibul">Focus cheville extérieure (fibulaires)</option><option value="pied">Focus plante du pied</option></optgroup>
+      </select>
+    </div>
+    <div class="lbls" id="lbls"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="pop" id="pop" hidden><span id="poptxt"></span><button class="danger" id="popdel">Supprimer</button><button id="popx">Fermer</button></div>
+    <div class="hint" id="hint">Touche une jambe pour l'isoler.</div>
+  </div>
+  <aside class="panel">
+    <div><h2>Muscles et tissus</h2><p class="note">Clique pour masquer ou afficher, sur les deux jambes.</p></div>
+    <div class="row"><button id="deep">Voir les profonds</button><button id="all">Tout afficher</button></div>
+    <div id="chips"></div>
+    <div><h2>Tes points de douleur</h2></div>
+    <ol class="pts" id="pts"></ol>
+    <p class="empty" id="empty">Aucun point pour l'instant. Isole une jambe, puis touche l'endroit qui fait mal.</p>
+    <div class="row"><button class="primary" id="copy">Copier pour Claude</button><button id="undo">Annuler le dernier</button><button id="clear">Tout effacer</button><button id="delmode" aria-pressed="false">Mode suppression</button></div>
+    <p class="note" id="delhint" hidden>Mode suppression actif : touche une épingle sur le modèle pour l'enlever.</p>
+    <p class="note" id="copied" hidden>Copié. Colle-le dans la conversation.</p>
+    <textarea id="ta" aria-label="Texte à copier" readonly></textarea>
+    <p class="note">Survole une épingle et appuie sur Suppr pour l'enlever (clique d'abord une fois dans le modèle).</p>
+    <p class="note">En blanc : tissus fibreux (bandelette ilio-tibiale, tendon d'Achille, membrane interosseuse, long ligament plantaire, ligament inguinal). BodyParts3D ne contient pas les ligaments de la hanche ni du genou ; le ligament inguinal est tracé schématiquement.</p>
+    <p class="note">Modèles 3D : BodyParts3D, © The Database Center for Life Science, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modèle de référence d'un homme adulte, version simplifiée ; sélection, recentrage et couleurs modifiés.</p>
+  </aside>
+</div>
+</div>
+
+
+<div class="m-ui" id="m-ui">
+  <div class="fabs">
+    <button class="fab" data-pop="m-views" aria-expanded="false" aria-label="Vues et focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></button>
+    <button class="fab" data-pop="m-mus" aria-expanded="false" aria-label="Muscles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+    <button class="fab" id="m-reset" aria-label="Réinitialiser la vue" title="Réinitialiser la vue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+    <button class="fab" data-pop="m-pts" aria-expanded="false" aria-label="Points de douleur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span class="badge" id="m-badge" hidden>0</span></button>
+  </div>
+  <div class="sheet" id="m-views" hidden><div id="m-views-body"></div></div>
+  <div class="sheet" id="m-mus" hidden><div id="m-mus-body"></div><div id="m-chips" hidden></div></div>
+  <div class="sheet" id="m-pts" hidden>
+    <ol class="pts" id="m-ptslist"></ol>
+    <p class="empty" id="m-empty" hidden></p>
+    <div class="grp"><button class="row" data-act="copy">Copier les points</button><button class="row danger" data-act="clear">Tout effacer</button></div>
+    <p class="note" id="m-copied" hidden></p>
+    <textarea id="m-ta" aria-label="Texte à copier" readonly></textarea>
+    <p class="note" style="font-size:11px;opacity:.7">Modèles 3D : <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> d'après BodyParts3D (© DBCLS), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Simplifiés et recolorés.</p>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const $=id=>document.getElementById(id);
+const stage=$('stage'),tip=$('tip'),lbls=$('lbls'),hint=$('hint');
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.5,3000);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxDistance=600;controls.minDistance=6;
+scene.add(new THREE.HemisphereLight(0xffffff,0x5f6a6a,0.7));
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(-60,80,120);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.35);fill.position.set(60,-40,-90);scene.add(fill);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+const SIDE={D:"droit",G:"gauche"},SUF={D:' (D)',G:' (G)'};
+let SECT=[],SUPERF=[],LAB={};
+const OPAC={gx:.5,it:.85,ep:.85};
+const FACE=['fro','occ','tpa','pro','cor','ooo','oop','nas','dsn','lnl','lls','lao','zma','zmi','ris','buc','oor','dao','dli','men'];
+const FOC={
+ visage:{n:'visage',keep:[...FACE,'ep','pla'],view:'face'},
+ oeil:{n:'œil',keep:['lps','rsu','rin','rme','rla','osu','oin','ooo','oop','cor'],view:'face'},
+ machoire:{n:'mâchoire (ATM)',keep:['tem','mas','mad','ptm','pls','pli','dga','dgp','dgt','myl','Lt'],view:'jaw'},
+ cou:{n:'cou',keep:['scm','pla','sca','scd','scp','lco','lca','rca','rcl','shy','stt','thh','omo','dga','dgp','dgt','myl','gnh','sth'],view:'neck-front'},
+ nuque:{n:'nuque',keep:['trd','spc','spk','ssc','epc','epk','lgc','lgk','icc','mfc','isc','rpg','rpp','obs','obi','lsc','scm','Lv','Ld'],view:'nape'},
+ coiffe:{n:'épaule (coiffe des rotateurs)',keep:['sus','ins','tmi','ssp','dla','dlm','dlp','bbl','tma','Ls'],view:'shoulder-side'},
+ omoplate:{n:'omoplate',keep:['trd','trt','tra','rhg','rhp','lsc','sus','ins','tmi','tma','sea','dps'],view:'shoulder-back'},
+ bras:{n:'bras',keep:['bbl','bbc','bra','cbr','tbl','tbt','tbm','anc'],view:'arm-front'},
+ coude:{n:'coude',keep:['brr','ecl','ecb','edi','edm','euh','euu','spn','anc','bra','bbl','bbc','tbl','tbt','tbm','prh','pru','fcr','plo','fuh','fuu','fsh','fsr','Le'],view:'elbow-out'},
+ avantbras:{n:'avant-bras',keep:['brr','ecl','ecb','edi','edm','euh','euu','spn','apl','epb','epl','ein','prh','pru','fcr','plo','fuh','fuu','fsh','fsr','fdp','fpl','pq','rfw','rew'],view:'forearm-front'},
+ main:{n:'poignet et main',keep:['apb','fbs','fbd','opo','aho','aht','adm','fdm','odm','lum','idm','ipm','rfw','rew','stc','apl','epb','epl','Lw'],view:'hand-palm'},
+ pecto:{n:'pectoraux',keep:['pmc','pms','pmb','pmi','scl','sea','dla','iex'],view:'chest'},
+ respi:{n:'respiration',keep:['dia','iex','iin','iim','tth','lcb','lcl','sca','scd','scp','scm','dps','dpi'],view:'ribs'},
+ abdos:{n:'abdominaux',keep:['rab','pyr','obe','obn','tab','la','lig','iar'],view:'abs'},
+ hautdos:{n:'haut du dos',keep:['trd','trt','tra','ld','rhg','rhp','dps','ept','lgt','ict','sst','mft','ist','rot','lsc','Lv'],view:'upperback'},
+ lombaires:{n:'lombaires',keep:['ql','icl','lgt','ept','mfl','isl','itd','itv','rot','ld','ps','dpi','Lv','Ld'],view:'lowerback'},
+ perinee:{n:'plancher pelvien',keep:['coc','ilo','pco','pan','sae','ala','oi','pi'],view:'pelvic'},
+ aine:{n:"pli de l'aine",keep:['ps','il','pe','sa','rf','al','lig','iar'],view:'hip-groin'},
+ hanche:{n:'fléchisseurs de hanche',keep:['ps','il','sa','rf','tf','lig','iar'],view:'hip-front'},
+ fessier:{n:'fessiers et rotateurs',keep:['gm','gn','gx','pi','oi','oe','ge','qf'],view:'hip-back'},
+ quadri:{n:'quadriceps',keep:['rf','vl','vm','vi','rpl','rpm'],view:'thigh-front'},
+ ischios:{n:'ischio-jambiers',keep:['bf','bs','st','sm'],view:'thigh-back'},
+ adduct:{n:'adducteurs',keep:['pe','al','ab','am','amn','gr'],view:'thigh-inner'},
+ genou:{n:'genou',keep:['rf','vl','vm','vi','sa','gr','st','sm','bf','bs','ga','po','pl','it','rpl','rpm','Lk'],view:'knee-front'},
+ mollet:{n:'mollet',keep:['ga','so','pl','po','tp','fd','fh','ac'],view:'leg-back'},
+ achille:{n:"tendon d'Achille",keep:['ac','so','ga','pl','fh'],view:'achilles'},
+ fibul:{n:'cheville extérieure',keep:['fl','fb','ft','ed','rfs','rfi','rei','La'],view:'ankle-out'},
+ pied:{n:'plante du pied',keep:['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p12','p16','lp'],view:'foot-sole'}};
+let fmode=null;
+const parts=[],pickables=[],chipOn={},pins=[];let LM={D:[],G:[]},REG={},ready=false,focus=null,focusAll=false;
+const MID=V(0,4,1),tmp=new THREE.Vector3();let BBH=180;
+const OVD=()=>Math.max(BBH*.54/Math.tan(17.5*Math.PI/180),40*.54/(Math.tan(17.5*Math.PI/180)*camera.aspect));
+function ghost(p,on){const m=p.mesh.material,op=OPAC[p.k];p.mesh.userData.ghost=on;m.transparent=on||!!op;m.opacity=on?.09:(op||1);m.depthWrite=!(on||op);m.needsUpdate=true}
+function applyVis(){
+  const F=fmode&&FOC[fmode];let band=null;
+  if(F){let a=1e9,b=-1e9;parts.forEach(p=>{if(F.keep.includes(p.k)&&(!focus||focusAll||!p.s||p.s===focus)){a=Math.min(a,p.ymin);b=Math.max(b,p.ymax)}});band=[a-5,b+5]}
+  parts.forEach(p=>{const sideOk=!focus||focusAll||!p.s||p.s===focus;
+    if(!F){ghost(p,false);p.mesh.visible=sideOk&&(p.k==='os'||chipOn[p.k]!==false);return}
+    const inBand=p.ymax>=band[0]&&p.ymin<=band[1];
+    if(F.keep.includes(p.k)){ghost(p,false);p.mesh.visible=sideOk;return}
+    if(p.k==='os'){ghost(p,false);p.mesh.visible=sideOk&&inBand;return}
+    ghost(p,true);p.mesh.visible=sideOk&&inBand});
+  pins.forEach(p=>{const ok=!focus||focusAll||p.s===focus;p.mesh.visible=ok;p.hide=!ok});
+}
+function look(target,dir,dist){controls.target.copy(target);camera.position.copy(target).add(dir.clone().normalize().multiplyScalar(dist));controls.update();need=true}
+function overview(){focus=null;focusAll=false;fmode=null;if($('fmode'))$('fmode').value='';applyVis();look(MID,V(0,.05,1),OVD());controls.maxDistance=OVD()*1.6;hint.textContent="Touche une partie du corps pour isoler ce côté."}
+function setFocus(s,target,dir,dist,all){
+  focus=s;focusAll=!!all;$('side').value=s;applyVis();look(target,dir||V(0,.05,1),(dist||70)*Math.max(1,.7/camera.aspect));
+  hint.textContent=`Côté ${SIDE[s]} · touche pour poser un point · dézoome pour revenir`;
+}
+function regionView(v){
+  if(!ready)return;
+  const s=focus||$('side').value,m=s==='G'?-1:1;
+  const R=(n,dx=0,dy=0,dz=0)=>{const r=REG[n];return V((r[0]+dx)*m,r[1]+dy,r[2]+dz)};
+  const lat=V(-m,0,0),med=V(m,0,0),front=V(0,.1,1),back=V(0,.1,-1),D=(x,y,z)=>V(x*m,y,z);
+  const P={
+    'head-front':[R('head',0,0,0).setX(0),front,48,1],'head-side':[R('head'),D(-1,.1,.15),50],'face':[R('face').setX(0),V(0,.05,1),34,1],'jaw':[R('jaw'),D(-1,.05,.35),30],
+    'neck-front':[R('neck',0,-1,7).setX(0),V(0,.15,1),40,1],'nape':[R('neck',0,1,-3).setX(0),V(0,.15,-1),42,1],
+    'shoulder-front':[R('humhead',2,0,2),front,40],'shoulder-side':[R('humhead'),D(-1,.15,.1),40],'shoulder-back':[R('scapula'),back,46],
+    'arm-front':[R('arm'),front,50],'arm-back':[R('arm'),back,50],'elbow-out':[R('elbow'),D(-1,.05,-.2),40],'elbow-in':[R('elbow'),D(.45,.05,1),40],
+    'forearm-front':[R('forearm'),front,44],'forearm-back':[R('forearm'),back,44],'wrist':[R('wrist'),D(-.2,.1,1),24],
+    'hand-palm':[R('hand'),D(-.15,0,1),28],'hand-back':[R('hand'),D(-.15,0,-1),28],'thumb':[R('thumb'),D(-.8,.1,.7),20],
+    'chest':[R('chest',-8,0,0),V(0,.1,1),52,1],'ribs':[R('ribs'),D(-1,.1,.35),55],'abs':[R('abs',-3,0,0),V(0,.05,1),56,1],
+    'upperback':[R('upperback',-6,0,0),back,58,1],'lowerback':[R('lowerback',-4,0,0),V(0,.05,-1),52,1],'pelvic':[R('sacrum',0,-6,6).setX(0),V(0,.9,.45),48,1],
+    'hip-front':[R('hip'),front,50],'hip-groin':[R('hip').add(D(3,-4,3)),D(.6,.15,1),50],'hip-side':[R('hip'),lat.clone().add(V(0,.1,.2)),55],'hip-back':[R('hip'),back,55],
+    'thigh-front':[R('thigh'),front,75],'thigh-back':[R('thigh'),back,75],'thigh-inner':[R('thigh').add(D(3,0,0)),med.clone().add(V(0,.1,.3)),70],
+    'knee-front':[R('knee'),front,38],'knee-back':[R('knee'),back,38],
+    'leg-front':[R('leg'),front,62],'leg-back':[R('leg'),back,62],
+    'achilles':[R('heel').add(V(0,6,1)),back.clone().add(V(.25*-m,0,0)),30],'ankle-out':[R('ankle'),lat,30],'ankle-in':[R('ankle'),med,30],
+    'foot-top':[R('foot'),V(0,1,.6),36],'foot-sole':[R('foot').add(V(0,0,-3)),V(0,-1,-.45),38]}[v];
+  if(P)setFocus(s,P[0],P[1],P[2],P[3]);
+}
+$('overview').onclick=overview;
+function setMode(k){if(!ready)return;$('fmode').value=k||'';fmode=k||null;if(k){regionView(FOC[k].view);hint.textContent=`Focus ${FOC[k].n} · côté ${SIDE[focus]}`}else applyVis();syncMobile()}
+$('fmode').onchange=e=>setMode(e.target.value);
+$('preset-view').onchange=e=>{regionView(e.target.value);e.target.value=''};
+$('side').onchange=e=>{if(focus)setFocus(e.target.value,controls.target.clone().setX(-controls.target.x),camera.position.clone().sub(controls.target).setX(-(camera.position.x-controls.target.x)),camera.position.distanceTo(controls.target),focusAll)};
+overview();
+
+Promise.all([fetch('corps.json').then(r=>r.json()),fetch('corps.b64.txt').then(r=>r.text()).then(t=>{const bin=atob(t.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer})]).then(([d,buf])=>{
+  LM=d.lm;REG=d.reg;SECT=d.sect;SUPERF=d.superf;LAB=d.lab;BBH=d.bb.max[1]-d.bb.min[1];MID.set(0,(d.bb.max[1]+d.bb.min[1])/2,1);
+  (d.off||[]).forEach(k=>chipOn[k]=false);
+  const pos=new Int16Array(buf,0,d.nv*3),idxAll=new Uint16Array(buf,d.nv*6);
+  const mk=(p,side,mir)=>{
+    const v=new Float32Array(p.vc*3);for(let i=0;i<p.vc*3;i+=3){v[i]=pos[p.vo*3+i]/10*(mir?-1:1);v[i+1]=pos[p.vo*3+i+1]/10;v[i+2]=pos[p.vo*3+i+2]/10}
+    const ix=idxAll.slice(p.fo,p.fo+p.fc);if(mir)for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();
+    const op=OPAC[p.k];
+    const mat=new THREE.MeshStandardMaterial({color:p.c,roughness:p.k==='os'?.85:.55,transparent:!!op,opacity:op||1,depthWrite:!op,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(g,mat);m.userData={name:p.n+(side?SUF[side]:''),k:p.k,s:side};scene.add(m);pickables.push(m);
+    let ymin=1e9,ymax=-1e9;for(let i=1;i<v.length;i+=3){if(v[i]<ymin)ymin=v[i];if(v[i]>ymax)ymax=v[i]}
+    parts.push({k:p.k,s:side,n:p.n,c:p.c,mesh:m,v,ymin,ymax});
+  };
+  d.parts.forEach(p=>{if(p.s==='D'){mk(p,'D',false);mk(p,'G',true)}else mk(p,'',false)});
+  const first={};parts.forEach(p=>{if(!first[p.k])first[p.k]=p});
+  const hex=c=>'#'+c.toString(16).padStart(6,'0');
+  $('chips').innerHTML=$('m-chips').innerHTML=SECT.map(([t,ks])=>`<div class="chipsec"><h3>${t}</h3><div class="chips">${ks.filter(k=>first[k]).map(k=>`<button class="chip" aria-pressed="${chipOn[k]!==false}" data-k="${k}"><i style="background:${hex(first[k].c)};outline:1px solid var(--line)"></i>${LAB[k]||first[k].n}</button>`).join('')}</div></div>`).join('');
+  overview();
+  $('load').hidden=true;ready=true;need=true;
+  restore();applyVis();
+}).catch(()=>{$('load').textContent='Le modèle n\'a pas pu se charger. Recharge la page.'});
+function show(k,on){chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on));applyVis()}
+const KEYS=()=>[...new Set(parts.map(p=>p.k))].filter(k=>k!=='os');
+$('chips').onclick=$('m-chips').onclick=e=>{const b=e.target.closest('.chip');if(b)show(b.dataset.k,b.getAttribute('aria-pressed')!=='true')};
+$('deep').onclick=()=>KEYS().forEach(k=>show(k,!SUPERF.includes(k)));
+$('all').onclick=()=>KEYS().forEach(k=>show(k,true));
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+const pinMat=new THREE.MeshStandardMaterial({color:0xe8202a,emissive:0x550000});
+function hit(ev){
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera);
+  return ray.intersectObjects(pickables.filter(o=>o.visible&&!o.userData.ghost),false)[0];
+}
+function nearest(p,s){
+  const best={};
+  parts.forEach(q=>{if(q.k==='os'||(q.s&&q.s!==s))return;const v=q.v;let d=best[q.n]??1e9;for(let i=0;i<v.length;i+=6){const dx=v[i]-p.x,dy=v[i+1]-p.y,dz=v[i+2]-p.z;const t=dx*dx+dy*dy+dz*dz;if(t<d)d=t}best[q.n]=d});
+  const mus=Object.entries(best).map(([n,d])=>[n,Math.sqrt(d)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  const lm=(LM[s]||[]).map(([n,c])=>[n,V(...c).distanceTo(p)]).sort((a,b)=>a[1]-b[1]).slice(0,2);
+  return {mus,lm};
+}
+const f1=x=>x.toFixed(1).replace('.',',');
+function render(){
+  $('empty').hidden=$('m-empty').hidden=pins.length>0;const bd=$('m-badge');bd.textContent=pins.length;bd.hidden=!pins.length;
+  $('m-ptslist').innerHTML=pins.map((p,i)=>`<li><span>${p.on}</span><button class="del" data-i="${i}" aria-label="Supprimer le point ${i+1}">✕</button></li>`).join('');
+  $('pts').innerHTML=pins.map((p,i)=>`<li><b>Sur : ${p.on}</b><button class="del" data-i="${i}" aria-label="Supprimer le point ${i+1}">Supprimer</button><br>Proches : ${p.nb.mus.map(([n,d])=>`${n} (≈${f1(d)} cm)`).join(', ')}<br>Repères osseux : ${p.nb.lm.map(([n,d])=>`${n} (≈${f1(d)} cm)`).join(', ')}</li>`).join('');
+}
+function addPin(pt,on,s){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.6,16,12),pinMat);m.position.copy(pt);scene.add(m);
+  const l=document.createElement('div');l.className='lbl';lbls.appendChild(l);
+  pins.push({mesh:m,lbl:l,on,s,nb:nearest(pt,s),p:pt.clone()});pins.forEach((q,i)=>q.lbl.textContent=i+1);render();
+}
+function dropPin(p){scene.remove(p.mesh);p.lbl.remove()}
+let popIdx=-1;const pop=$('pop');
+function showPop(i){popIdx=i;$('poptxt').textContent=`Point ${i+1}`;pop.hidden=false;placePop()}
+function hidePop(){popIdx=-1;pop.hidden=true}
+function placePop(){if(popIdx<0||!pins[popIdx])return hidePop();const w=stage.clientWidth,h=stage.clientHeight;tmp.copy(pins[popIdx].p).project(camera);const x=(tmp.x*.5+.5)*w,y=(-tmp.y*.5+.5)*h;pop.style.left=Math.max(6,Math.min(x-pop.offsetWidth/2,w-pop.offsetWidth-6))+'px';pop.style.top=Math.max(50,Math.min(y+14,h-pop.offsetHeight-6))+'px'}
+$('popdel').onclick=()=>{if(popIdx>=0)removePin(popIdx);hidePop()};
+$('popx').onclick=hidePop;
+function removePin(i){hidePop();dropPin(pins[i]);pins.splice(i,1);pins.forEach((q,j)=>q.lbl.textContent=j+1);render();save()}
+function save(){try{localStorage.setItem('pins-v2',JSON.stringify(pins.map(p=>[p.p.x,p.p.y,p.p.z,p.s,p.on])))}catch(e){}}
+function restore(){
+  let a=[];try{a=JSON.parse(localStorage.getItem('pins-v2')||'null');if(!a){a=JSON.parse(localStorage.getItem('hanche-pins')||'[]').map(([x,y,z,on])=>[x-7.5,y,z,'D',on+' (D)'])}}catch(e){a=[]}
+  a.forEach(([x,y,z,s,on])=>addPin(V(x,y,z),on,s));save();
+}
+$('undo').onclick=()=>{const p=pins.pop();if(p)dropPin(p);render();save()};
+$('clear').onclick=()=>{pins.splice(0).forEach(dropPin);render();save()};
+$('pts').onclick=$('m-ptslist').onclick=e=>{const b=e.target.closest('.del');if(b)removePin(+b.dataset.i)};
+let delMode=false;
+$('delmode').onclick=e=>{delMode=!delMode;e.currentTarget.setAttribute('aria-pressed',delMode);stage.classList.toggle('deleting',delMode);$('delhint').hidden=!delMode};
+
+let hovered=-1;
+function pinAt(e){const r=stage.getBoundingClientRect();let best=-1,bd=18;pins.forEach((p,i)=>{if(p.hide)return;const lb=p.lbl.getBoundingClientRect();if(lb.width&&e.clientX>=lb.left-3&&e.clientX<=lb.right+3&&e.clientY>=lb.top-3&&e.clientY<=lb.bottom+3){bd=0;best=i;return}tmp.copy(p.p).project(camera);if(tmp.z>1)return;const d=Math.hypot((tmp.x*.5+.5)*r.width-(e.clientX-r.left),(-tmp.y*.5+.5)*r.height-(e.clientY-r.top));if(d<bd){bd=d;best=i}});return best}
+window.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&hovered>=0&&!e.target.closest('input,textarea,select')){e.preventDefault();removePin(hovered);hovered=-1;tip.hidden=true}});
+let down=null;
+renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
+renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
+const act=new Set();let multi=false,t0=0,lp=null,lpShown=false;
+let lpMesh=null;
+function lpHL(m){if(lpMesh===m)return;if(lpMesh)lpMesh.material.emissive.setHex(0);lpMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}
+function lpAt(x,y){const ev={clientX:x,clientY:y};const i=pinAt(ev);let txt,m=null;
+  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h){tip.hidden=true;lpHL(null);return false}txt=h.object.userData.name;m=h.object}
+  lpHL(m);const r=stage.getBoundingClientRect();if(tip.textContent!==txt)tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
+  tip.style.left=Math.max(6,Math.min(x-r.left-tip.offsetWidth/2,r.width-tip.offsetWidth-6))+'px';
+  tip.style.top=Math.max(6,y-r.top-tip.offsetHeight-56)+'px';return true}
+function hideLP(){clearTimeout(lp);lp=null;if(lpShown){tip.hidden=true;tip.classList.remove('lp');lpShown=false;lpHL(null);controls.enabled=true}}
+function showLP(){if(!down||!lpAt(down[0],down[1]))return;lpShown=true;controls.enabled=false;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+renderer.domElement.addEventListener('pointerdown',e=>{hideLP();act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now();if(e.pointerType==='touch')lp=setTimeout(showLP,450)});
+renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null;hideLP()});
+renderer.domElement.addEventListener('pointerup',e=>{
+  const wasLP=lpShown;hideLP();
+  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti||wasLP){down=null;return}
+  const touch=e.pointerType==='touch';
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(touch?12:6)||(touch&&performance.now()-t0>600)){down=null;return}down=null;
+  if(delMode){const i=pinAt(e);if(i>=0)removePin(i);return}
+  {const i=pinAt(e);if(i>=0){showPop(i);return}}
+  hidePop();
+  const h=hit(e);if(!h)return;
+  const s=h.object.userData.s||(h.point.x<0?'D':'G');
+  if(!focus){setFocus(s,h.point,camera.position.clone().sub(controls.target),70);return}
+  const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
+  if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
+  addPin(h.point,h.object.userData.name,s);save();
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){if(lpShown){lpAt(e.clientX,e.clientY);return}if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)hideLP();return}
+  if(e.buttons){tip.hidden=true;hovered=-1;return}
+  const r=stage.getBoundingClientRect();
+  hovered=pinAt(e);pins.forEach((p,i)=>p.lbl.classList.toggle('flash',i===hovered));
+  const place=()=>{tip.hidden=false;tip.style.left=Math.min(e.clientX-r.left+12,r.width-tip.offsetWidth-6)+'px';tip.style.top=(e.clientY-r.top+12)+'px'};
+  if(hovered>=0){tip.textContent=`Point ${hovered+1} : touche Suppr pour l'enlever`;place();return}
+  const h=hit(e);if(!h){tip.hidden=true;return}
+  tip.textContent=focus?h.object.userData.name:`${h.object.userData.name} · clique pour isoler le côté ${SIDE[h.object.userData.s||(h.point.x<0?'D':'G')]}`;place();
+});
+renderer.domElement.addEventListener('pointerleave',()=>{tip.hidden=true;hovered=-1;pins.forEach(p=>p.lbl.classList.remove('flash'))});
+$('copy').onclick=async()=>{
+  const txt='Mes points de douleur (modèle Z-Anatomy / BodyParts3D) :\n'+pins.map((p,i)=>`Point ${i+1} : côté ${SIDE[p.s]}, sur ${p.on} ; proches : ${p.nb.mus.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; repères osseux : ${p.nb.lm.map(([n,d])=>`${n} ≈${f1(d)} cm`).join(', ')} ; coordonnées (${f1(p.p.x)}, ${f1(p.p.y)}, ${f1(p.p.z)})`).join('\n');
+  const mob=true,ok=mob?$('m-copied'):$('copied'),ta=mob?$('m-ta'):$('ta');
+  try{if(!navigator.clipboard)throw 0;await navigator.clipboard.writeText(txt);ta.classList.remove('show');ok.textContent='Copié';ok.hidden=false}catch(err){ta.value=txt;ta.classList.add('show');ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length)}catch(e2){}ok.textContent='Sélectionne et copie :';ok.hidden=false}
+};
+function placeLabels(){placePop();const w=stage.clientWidth,h=stage.clientHeight;pins.forEach(p=>{tmp.copy(p.p).project(camera);const vis=!p.hide&&tmp.z<1;p.lbl.style.display=vis?'':'none';p.lbl.style.transform=`translate(${(tmp.x*.5+.5)*w+6}px,${(-tmp.y*.5+.5)*h-24}px)`})}
+render();
+
+// --- interface mobile ---
+const sheets=['m-views','m-mus','m-pts'];
+function closeSheets(){sheets.forEach(id=>$(id).hidden=true);document.querySelectorAll('.fab').forEach(f=>f.setAttribute('aria-expanded','false'))}
+document.querySelectorAll('.fab[data-pop]').forEach(f=>f.onclick=e=>{e.stopPropagation();const id=f.dataset.pop,open=$(id).hidden;closeSheets();if(open){$(id).hidden=false;f.setAttribute('aria-expanded','true');if(NAV[id])draw(id)}});
+stage.addEventListener('pointerdown',()=>closeSheets());
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+let lastView='';
+const REGM=[['Tête et cou',['Tête, visage','Tête, mastication','Œil','Cou','Nuque']],['Tronc',['Thorax','Abdomen','Dos','Plancher pelvien']],['Membre supérieur',['Épaule et omoplate','Bras','Avant-bras','Main']],['Membre inférieur',['Hanche et fesse','Cuisse','Jambe','Pied, plante','Pied, dessus']],['Tendons, ligaments',['Tendons, aponévroses, rétinaculums (blanc)','Ligaments et articulations (blanc)']]];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAV={};
+function draw(id){const st=NAV[id],pg=st[st.length-1];$(id+'-body').innerHTML=(st.length>1?`<button class="nb" data-back="1">‹ ${esc(st[st.length-2].t)}</button><div class="nt">${esc(pg.t)}</div>`:'')+pg.h();if(pg.after)pg.after()}
+function go(id,pg){NAV[id].push(pg);draw(id);$(id).scrollTop=0}
+const isOn=k=>chipOn[k]!==false;
+const secKeys=t=>{const s=SECT.find(x=>x[0]===t);return s?s[1].filter(k=>firstPart(k)):[]};
+const firstPart=k=>parts.find(p=>p.k===k);
+const swc=ks=>{const n=ks.filter(isOn).length;return n===ks.length?'on':n?'mixed':''};
+const regKeys=r=>r[1].flatMap(secKeys);
+function setKeys(ks,on){ks.forEach(k=>{chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on))});applyVis();need=true}
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+const tgRow=k=>{const p=firstPart(k);return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(p.c)}"></i><span>${esc(LAB[k]||p.n)}</span><b>✓</b></button>`};
+// --- Muscles : régions > groupes > muscles, avec recherche
+const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" placeholder="Rechercher un muscle, un tendon…" autocomplete="off"><div id="m-res"></div><div id="m-home"><div class="mini"><button data-act="all">Tout afficher</button><button data-act="none">Tout masquer</button><button data-act="deep">Profonds</button></div><div class="grp">${REGM.map((r,i)=>{const ks=regKeys(r);return `<div class="r2"><button class="go" data-reg="${i}"><span>${r[0]}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-sreg="${i}" aria-label="Afficher ou masquer ${r[0]}"></button></div>`}).join('')}</div></div>`,
+ after(){const q=$('m-q');q.oninput=()=>{const v=q.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');$('m-home').hidden=!!v;
+  if(!v){$('m-res').innerHTML='';return}const hits=SECT.flatMap(s=>s[1]).filter(k=>firstPart(k)&&(LAB[k]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(v)).slice(0,40);
+  $('m-res').innerHTML=hits.length?`<div class="grp">${hits.map(tgRow).join('')}</div>`:'<p class="cnt">Aucun résultat</p>'}}};
+const regPage=i=>({t:REGM[i][0],h:()=>`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
+const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t);return `<div class="mini"><button data-sall="${esc(t)}">Tout afficher</button><button data-snone="${esc(t)}">Tout masquer</button></div><div class="grp">${ks.map(tgRow).join('')}</div>`}});
+NAV['m-mus']=[musRoot];
+$('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.back){NAV['m-mus'].pop();draw('m-mus');return}
+  if(d.reg){go('m-mus',regPage(+d.reg));return}
+  if(d.sec){go('m-mus',secPage(d.sec));return}
+  if(d.tg){const on=!isOn(d.tg);setKeys([d.tg],on);b.classList.toggle('off',!on);return}
+  if(d.sreg){const ks=regKeys(REGM[+d.sreg]);setKeys(ks,swc(ks)!=='on');draw('m-mus');return}
+  if(d.ssec){const ks=secKeys(d.ssec);setKeys(ks,swc(ks)!=='on');draw('m-mus');return}
+  if(d.sall||d.snone){setKeys(secKeys(d.sall||d.snone),!!d.sall);draw('m-mus');return}
+  if(d.act){if(d.act==='all')setKeys(KEYS(),true);else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep'){const ks=KEYS();setKeys(ks.filter(k=>!SUPERF.includes(k)),true);setKeys(ks.filter(k=>SUPERF.includes(k)),false)}draw('m-mus')}});
+// --- Vues : côté + vue d'ensemble > régions > vues et modes focus
+const VREG=[...$('preset-view').querySelectorAll('optgroup')].map(g=>g.label);
+const vOpts=l=>[...$('preset-view').querySelectorAll(`optgroup[label="${l}"] option`)],fOpts=l=>[...$('fmode').querySelectorAll(`optgroup[label="${l}"] option`)];
+const cap=t=>t.replace(/^./,c=>c.toUpperCase());
+const viewRoot={t:'Vues',h:()=>{const sd=focus||$('side').value;return `<div class="seg" id="m-seg"><button data-side="D" class="${sd==='D'?'on':''}">Côté droit</button><button data-side="G" class="${sd==='G'?'on':''}">Côté gauche</button></div><h4>Affichage</h4><div class="grp"><button class="row ${!focus?'on':''}" data-act="overview">Vue d'ensemble</button>${fmode?`<button class="row" data-f="">Quitter le focus ${esc(FOC[fmode].n)}</button>`:''}</div><h4>Régions</h4><div class="grp">${VREG.map((l,i)=>`<div class="r2"><button class="go" data-vreg="${i}"><span>${esc(l)}</span><small>${vOpts(l).length} vues · ${fOpts(l).length} focus</small><em>›</em></button></div>`).join('')}</div>`}};
+const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
+NAV['m-views']=[viewRoot];
+$('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.back){NAV['m-views'].pop();draw('m-views');return}
+  if(d.vreg){go('m-views',vregPage(+d.vreg));return}
+  if(d.v){lastView=d.v;regionView(d.v);closeSheets();return}
+  if(d.f!==undefined){setMode(d.f);closeSheets();return}
+  if(d.side){const sel=$('side');sel.value=d.side;sel.dispatchEvent(new Event('change'));draw('m-views');return}});
+$('m-reset').onclick=e=>{e.stopPropagation();closeSheets();if(ready){overview();lastView='';syncMobile()}};
+document.getElementById('m-ui').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='overview'){overview();lastView='';closeSheets()}
+  else if(a==='copy')$('copy').click();else if(a==='undo')$('undo').click();else if(a==='clear')$('clear').click();syncMobile()});
+function syncMobile(){['m-views','m-mus'].forEach(id=>{if(NAV[id]&&!$(id).hidden)draw(id)})}
+syncMobile();
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+var need=true;const inval=()=>{need=true};['pointerdown','pointermove','pointerup','wheel','touchmove','click','change','keydown'].forEach(t=>window.addEventListener(t,inval,{passive:true}));ro.observe&&new ResizeObserver(inval).observe(stage);
+(function loop(){const moved=controls.update();if(focus&&!fmode&&camera.position.distanceTo(controls.target)>OVD()*.8)overview();if(moved||need){renderer.render(scene,camera);placeLabels();need=false}requestAnimationFrame(loop)})();
+}
+</script>
