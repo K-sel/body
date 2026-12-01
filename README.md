@@ -5,18 +5,17 @@ Corps humain en 3D pour localiser précisément une douleur : on choisit une vue
 Site : https://k-sel.github.io/body/
 
 ## Utilisation
-- Toucher ou cliquer pose un point à l'endroit douloureux.
-- Appui long sur un muscle : son nom s'affiche ; glisser en gardant le doigt passe d'un muscle à l'autre.
-- Menu cube : Corps/Squelette, côté, vue d'ensemble, vues et modes focus par région, plans musculaires de la région.
-- Menu calques : région > loge > muscle, avec le plan de profondeur (1 = superficiel, 4 = profond) de chaque muscle. « Retirer plan 1 / plans 1–2 / plans 1–3 » enlève les couches une à une. La recherche accepte les anciens noms (péronier, fessier, couturier…).
+- Toucher un muscle (clic) : menu avec « Poser un point ici », masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe.
+- Toucher deux fois rapidement (double clic) : pose un point.
+- Appui long : affiche le nom du muscle ; glisser en gardant le doigt passe d'un muscle à l'autre ; relâcher ne fait rien.
+- Menu cube (vues) : Corps/Squelette, côté, « Région seule » ou « Corps entier », puis les régions (tête, cou et nuque, épaule, bras et coude, avant-bras et main, thorax et abdomen, dos, bassin et hanche, cuisse et genou, jambe et pied). Chaque région propose ses vues et des modes focus nommés (muscles de la mastication, profonds de la nuque, fléchisseurs de la hanche…). En « Région seule », le reste du corps est masqué.
+- Mes modes : « ＋ Créer un mode » pour choisir ses propres muscles et nommer le mode. Les modes sont gardés dans le navigateur (localStorage) et ne quittent pas l'appareil.
+- Menu calques : région > loge > muscle, avec recherche (anciens noms acceptés : péronier, fessier, couturier…).
 - Menu épingle : liste des points, copie, effacement. Les points restent dans le navigateur (localStorage) ; rien n'est envoyé ni stocké dans ce dépôt.
-- Clic droit (ou appui long sur mobile) : masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe, retour.
-- Mode squelette : os colorés par groupe ; origines (rouge) et terminaisons (bleu) des muscles.
-- Tendons en blanc et cartilages articulaires en bleu clair, d'après les matériaux Z-Anatomy.
-- Bouton ↺ : remet tout à zéro.
+- Bouton retour (à droite) : annule la dernière action (vue, région, mode, muscles affichés). Bouton en haut à gauche : remet tout à zéro, après confirmation.
 
 ## Organisation anatomique
-Régions, loges et plans suivent la Terminologia Anatomica 2 et la « Liste des muscles du corps humain » de Wikipédia FR, avec Kenhub, TeachMeAnatomy, StatPearls et IMAIOS ; les quatre plans des muscles de la face suivent Freilinger et al. (1987). Table complète : `dev/za_layout.py`.
+Régions et loges suivent la Terminologia Anatomica 2 et la « Liste des muscles du corps humain » de Wikipédia FR, avec Kenhub, TeachMeAnatomy, StatPearls et IMAIOS ; les quatre couches des muscles de la face suivent Freilinger et al. (1987). Table complète : `dev/za_layout.py` (elle garde aussi un ordre de profondeur par région, utilisé pour trier les listes).
 
 Absents du modèle Z-Anatomy (vérifié dans `Startup.blend`) : semi-épineux de la tête, muscles du périnée (bulbo-spongieux, ischio-caverneux, transverses), petit psoas, articulaire du genou (seules ses insertions existent), court palmaire, subcostaux, muscles auriculaires. Z-Anatomy ne contient pas la direction des fibres.
 
@@ -24,7 +23,7 @@ Absents du modèle Z-Anatomy (vérifié dans `Startup.blend`) : semi-épineux de
 `index.html` est autonome (three.js r128, OrbitControls et modèle intégrés). Les sources sont dans `dev/` :
 - `coretti_export.py`, `coretti.py` : crâne et dents de Mariano Coretti (22 os et 32 dents séparés), recalés sur le crâne Z-Anatomy (similitude sur les centroïdes des os homologues puis ICP ; écart médian de surface 2,6 mm) et décimés à environ 25 %. Les deux côtés sont des pièces réelles, sans miroir.
 - `za_export2.py`, `za_patches.py` : export des maillages (os : maillage évalué, modificateurs appliqués) et des repères osseux depuis `Startup.blend` de Z-Anatomy (Blender en module Python, `bpy`).
-- `convert_za2.py`, `za_names.py`, `za_layout.py` : sélection, noms français, régions, loges et plans, couleurs, alignement (similitude qui conserve le plan sagittal, pour que le miroir gauche rejoigne les structures médianes), décimation (pyfqmr ; os Z-Anatomy en pleine résolution), positions au quart de millimètre, repères. Crâne Coretti : `SKULL=coretti.npz`.
+- `convert_za2.py`, `za_names.py`, `za_layout.py` : sélection, noms français, régions, loges, ordre de profondeur, couleurs, alignement (similitude qui conserve le plan sagittal, pour que le miroir gauche rejoigne les structures médianes), décimation (pyfqmr ; os Z-Anatomy en pleine résolution), positions au quart de millimètre, repères. Crâne Coretti : `SKULL=coretti.npz`.
 - `app.html` : l'application ; `build.py` assemble `index.html`.
 
 ## Licences
