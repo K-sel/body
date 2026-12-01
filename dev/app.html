@@ -61,6 +61,10 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fabs{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;flex-direction:column;gap:10px}
 .fab{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .fab svg{width:22px;height:22px}
+.fabs.left{right:auto;left:calc(env(safe-area-inset-left,0px) + 12px)}
+.fab .armtxt{display:none;position:absolute;left:54px;top:50%;transform:translateY(-50%);white-space:nowrap;background:#e8202a;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:10px}
+.fab.armed{background:#e8202a;color:#fff;border-color:#e8202a}.fab.armed .armtxt{display:block}
+.fab.dim{opacity:.4}
 .fab[aria-expanded=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e8202a;color:#fff;font:600 11px/18px -apple-system,system-ui,sans-serif;padding:0 5px}
 .sheet{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 68px);width:min(330px,calc(100vw - 92px));max-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);transform-origin:top right;animation:pop .16s ease-out}
@@ -85,7 +89,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tg{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;color:var(--ink);min-height:44px;padding:8px 12px;font-size:15px;text-align:left;border-bottom:.5px solid var(--line)}
 .tg:last-child{border-bottom:0}.tg i{flex:none;width:14px;height:14px;border-radius:4px;outline:1px solid var(--line)}.tg span{flex:1}
 .tg b{color:var(--acc);font-weight:700}.tg.off{color:var(--muted)}.tg.off i{opacity:.35}.tg.off b{visibility:hidden}
-.mini{display:flex;gap:8px;margin:0 0 10px}.mini.pl{align-items:center}.mini.pl span{flex:none;font-size:13px;color:var(--muted);padding:0 2px}.tg small{flex:none;color:var(--muted);font-size:12px}.mini button{flex:1;border:0;border-radius:9px;background:var(--panel);color:var(--ink);min-height:38px;font-size:14px;padding:6px 4px}
+.mini{display:flex;gap:8px;margin:0 0 10px}.mini .pri{background:var(--acc);color:#fff}.mini .dng{color:#e8202a}.row.add{color:var(--acc);justify-content:flex-start}.r2 .go.cur span{color:var(--acc);font-weight:600}.r2 .ed{flex:none;width:44px;min-height:44px;border:0;background:none;color:var(--muted);font-size:17px;padding:0}.mini.pl{align-items:center}.mini.pl span{flex:none;font-size:13px;color:var(--muted);padding:0 2px}.tg small{flex:none;color:var(--muted);font-size:12px}.mini button{flex:1;border:0;border-radius:9px;background:var(--panel);color:var(--ink);min-height:38px;font-size:14px;padding:6px 4px}
 .cnt{color:var(--muted);font-size:13px;margin:-6px 6px 10px}
 .grp .gh{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 12px 4px;border-bottom:.5px solid var(--line)}
 .seg{display:flex;background:color-mix(in srgb,var(--line) 80%,transparent);border-radius:9px;padding:2px}
@@ -170,7 +174,7 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
     <div id="chips"></div>
     <div><h2>Tes points de douleur</h2></div>
     <ol class="pts" id="pts"></ol>
-    <p class="empty" id="empty">Aucun point pour l'instant. Isole une jambe, puis touche l'endroit qui fait mal.</p>
+    <p class="empty" id="empty">Aucun point pour l'instant. Touche deux fois l'endroit qui fait mal.</p>
     <div class="row"><button class="primary" id="copy">Copier pour Claude</button><button id="undo">Annuler le dernier</button><button id="clear">Tout effacer</button><button id="delmode" aria-pressed="false">Mode suppression</button></div>
     <p class="note" id="delhint" hidden>Mode suppression actif : touche une épingle sur le modèle pour l'enlever.</p>
     <p class="note" id="copied" hidden>Copié. Colle-le dans la conversation.</p>
@@ -184,10 +188,11 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
 
 
 <div class="m-ui" id="m-ui">
+  <div class="fabs left"><button class="fab" id="m-hard" aria-label="Tout réinitialiser" title="Tout réinitialiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></svg><span class="armtxt">Tout réinitialiser ?</span></button></div>
   <div class="fabs">
     <button class="fab" data-pop="m-views" aria-expanded="false" aria-label="Vues et focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></button>
     <button class="fab" data-pop="m-mus" aria-expanded="false" aria-label="Muscles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-    <button class="fab" id="m-reset" aria-label="Réinitialiser la vue" title="Réinitialiser la vue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+    <button class="fab" id="m-back" aria-label="Retour : annuler la dernière action" title="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="fab" data-pop="m-pts" aria-expanded="false" aria-label="Points de douleur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span class="badge" id="m-badge" hidden>0</span></button>
   </div>
   <div class="sheet" id="m-views" hidden><div id="m-views-body"></div></div>
@@ -226,35 +231,81 @@ let SECT=[],SUPERF=[],LAB={},BGC={},LAY={},ALI={},LAL={},skel=false,DEF_OFF=[];
 const isB=k=>k.startsWith('o:'),isI=k=>k==='io'||k==='ie';
 const OPAC={gx:.5,it:.85,ep:.85};
 const FACE=['fro','occ','tpa','pro','cor','ooo','oop','nas','dsn','lnl','lls','lao','zma','zmi','ris','buc','oor','dao','dli','men'];
+// Modes focus : muscles mis en avant, le reste de la région en transparence. view = vue caméra.
+const MIM=['fro','occ','tpa','pro','cor','ooo','oop','nas','dsn','lnl','lls','lao','zma','zmi','ris','buc','oor','dao','dli','men'];
 const FOC={
- visage:{n:'visage',keep:[...FACE,'ep','pla'],view:'face'},
- oeil:{n:'œil',keep:['lps','rsu','rin','rme','rla','osu','oin','ooo','oop','cor'],view:'face'},
- machoire:{n:'mâchoire (ATM)',keep:['tem','mas','mad','ptm','pls','pli','dga','dgp','dgt','myl','Lt'],view:'jaw'},
- cou:{n:'cou',keep:['scm','pla','sca','scd','scp','lco','lca','rca','rcl','shy','stt','thh','omo','dga','dgp','dgt','myl','gnh','sth'],view:'neck-front'},
- nuque:{n:'nuque',keep:['trd','spc','spk','ssc','epc','epk','lgc','lgk','icc','mfc','isc','rpg','rpp','obs','obi','lsc','scm','Lv','Ld'],view:'nape'},
- coiffe:{n:'épaule (coiffe des rotateurs)',keep:['sus','ins','tmi','ssp','dla','dlm','dlp','bbl','tma','Ls'],view:'shoulder-side'},
- omoplate:{n:'omoplate',keep:['trd','trt','tra','rhg','rhp','lsc','sus','ins','tmi','tma','sea','dps'],view:'shoulder-back'},
- bras:{n:'bras',keep:['bbl','bbc','bra','cbr','tbl','tbt','tbm','anc'],view:'arm-front'},
- coude:{n:'coude',keep:['brr','ecl','ecb','edi','edm','euh','euu','spn','anc','bra','bbl','bbc','tbl','tbt','tbm','prh','pru','fcr','plo','fuh','fuu','fsh','fsr','Le'],view:'elbow-out'},
- avantbras:{n:'avant-bras',keep:['brr','ecl','ecb','edi','edm','euh','euu','spn','apl','epb','epl','ein','prh','pru','fcr','plo','fuh','fuu','fsh','fsr','fdp','fpl','pq','rfw','rew'],view:'forearm-front'},
- main:{n:'poignet et main',keep:['apb','fbs','fbd','opo','aho','aht','adm','fdm','odm','lum','idm','ipm','rfw','rew','stc','apl','epb','epl','Lw'],view:'hand-palm'},
- pecto:{n:'pectoraux',keep:['pmc','pms','pmb','pmi','scl','sea','dla','iex'],view:'chest'},
- respi:{n:'respiration',keep:['dia','iex','iin','iim','tth','lcb','lcl','sca','scd','scp','scm','dps','dpi'],view:'ribs'},
- abdos:{n:'abdominaux',keep:['rab','pyr','obe','obn','tab','la','lig','iar'],view:'abs'},
- hautdos:{n:'haut du dos',keep:['trd','trt','tra','ld','rhg','rhp','dps','ept','lgt','ict','sst','mft','ist','rot','lsc','Lv'],view:'upperback'},
- lombaires:{n:'lombaires',keep:['ql','icl','lgt','ept','mfl','isl','itd','itv','rot','ld','ps','dpi','Lv','Ld'],view:'lowerback'},
+ mimique:{n:'muscles de la mimique',keep:[...MIM,'ep','pla'],view:'face'},
+ mimprof:{n:'muscles profonds du visage',keep:['buc','men','lao','oor','lls','nas','dsn','cor'],view:'face'},
+ mastic:{n:'muscles de la mastication',keep:['tem','mas','mad','ptm','pls','pli','Lt'],view:'jaw'},
+ pteryg:{n:'masticateurs profonds (ptérygoïdiens)',keep:['ptm','pls','pli','Lt'],view:'jaw'},
+ oeil:{n:"muscles de l'œil",keep:['lps','rsu','rin','rme','rla','osu','oin'],view:'face'},
+ cousup:{n:'muscles superficiels du cou',keep:['pla','scm','trd'],view:'neck-side'},
+ suprahy:{n:'muscles sous la mâchoire (supra-hyoïdiens)',keep:['dga','dgp','dgt','myl','gnh','sth'],view:'neck-front'},
+ infrahy:{n:'muscles devant la trachée (infra-hyoïdiens)',keep:['shy','stt','thh','omo'],view:'neck-front'},
+ scalenes:{n:'scalènes',keep:['sca','scd','scp'],view:'neck-side'},
+ flexcou:{n:'fléchisseurs profonds du cou',keep:['lco','lca','rca','rcl'],view:'neck-front'},
+ extnuque:{n:'extenseurs de la tête et du cou',keep:['trd','spc','spk','ssc','lgc','lgk','icc','epc','epk','lsc'],view:'nape'},
+ profnuque:{n:'profonds de la nuque',keep:['ssc','mfc','isc','rpg','rpp','obs','obi','Lv'],view:'nape'},
+ sousocc:{n:'sous-occipitaux',keep:['rpg','rpp','obs','obi'],view:'nape'},
+ deltoide:{n:'deltoïde',keep:['dla','dlm','dlp'],view:'shoulder-side'},
+ coiffe:{n:'coiffe des rotateurs',keep:['sus','ins','tmi','ssp','Ls'],view:'shoulder-side'},
+ omoplate:{n:"muscles de l'omoplate",keep:['trd','trt','tra','rhg','rhp','lsc','sea','pmi'],view:'shoulder-back'},
+ epprof:{n:"profonds de l'épaule",keep:['ssp','sus','tmi','ins','pmi','scl','cbr','Ls'],view:'shoulder-front'},
+ flexcoude:{n:'fléchisseurs du coude',keep:['bbl','bbc','bra','brr'],view:'arm-front'},
+ extcoude:{n:'extenseurs du coude',keep:['tbl','tbt','tbm','anc'],view:'arm-back'},
+ brasprof:{n:'profonds du bras',keep:['bra','cbr','tbm'],view:'arm-front'},
+ coude:{n:'muscles autour du coude',keep:['brr','ecl','ecb','edi','edm','euh','euu','spn','anc','bra','bbl','bbc','tbl','tbt','tbm','prh','pru','fcr','plo','fuh','fuu','fsh','fsr','Le'],view:'elbow-out'},
+ flexpoi:{n:'fléchisseurs du poignet et des doigts',keep:['fcr','plo','fuh','fuu','fsh','fsr','fdp','fpl','prh','rfw'],view:'forearm-front'},
+ extpoi:{n:'extenseurs du poignet et des doigts',keep:['ecl','ecb','edi','edm','euh','euu','ein','epl','epb','apl','rew'],view:'forearm-back'},
+ abprof:{n:"profonds de l'avant-bras",keep:['fdp','fpl','pq','spn','apl','epb','epl','ein','pru'],view:'forearm-front'},
+ main:{n:'muscles de la main',keep:['apb','fbs','fbd','opo','aho','aht','adm','fdm','odm','lum','idm','ipm','rfw','apo','stc','Lw'],view:'hand-palm'},
+ pouce:{n:'muscles du pouce',keep:['apb','fbs','fbd','opo','aho','aht','apl','epb','epl','fpl'],view:'thumb'},
+ pecto:{n:'pectoraux',keep:['pmc','pms','pmb','pmi','scl','sea'],view:'chest'},
+ respi:{n:'muscles de la respiration',keep:['dia','iex','iin','iim','tth','lcb','lcl','sca','scd','scp','scm','dps','dpi'],view:'ribs'},
+ abdos:{n:'abdominaux',keep:['rab','pyr','obe','obn','tab','la'],view:'abs'},
+ abdprof:{n:'abdominaux profonds',keep:['obn','tab','ql','dia'],view:'abs'},
  perinee:{n:'plancher pelvien',keep:['coc','ilo','pco','pan','sae','ala','oi','pi'],view:'pelvic'},
+ dossup:{n:'muscles superficiels du dos',keep:['trd','trt','tra','ld'],view:'upperback'},
+ interomo:{n:'entre les omoplates',keep:['rhg','rhp','trt','dps','lsc','ept','lgt'],view:'upperback'},
+ erecteurs:{n:'érecteurs du rachis',keep:['ict','icl','lgt','ept','lgc','lgk','icc','epc','epk'],view:'upperback'},
+ dosprof:{n:'profonds du dos',keep:['sst','mft','mfl','rot','ist','isl','itd','itv','lcb','lcl','Lv'],view:'lowerback'},
+ lombaires:{n:'lombaires',keep:['ql','icl','lgt','ept','mfl','isl','itd','itv','rot','ps','dpi','Lv','Ld'],view:'lowerback'},
+ flexhanche:{n:'fléchisseurs de la hanche',keep:['ps','il','sa','rf','tf','pe','lig','iar'],view:'hip-front'},
+ fessiers:{n:'fessiers',keep:['gx','gm','gn','tf','it'],view:'hip-back'},
+ rotprof:{n:'rotateurs profonds de la hanche',keep:['pi','ge','oi','oe','qf'],view:'hip-back'},
  aine:{n:"pli de l'aine",keep:['ps','il','pe','sa','rf','al','lig','iar'],view:'hip-groin'},
- hanche:{n:'fléchisseurs de hanche',keep:['ps','il','sa','rf','tf','lig','iar'],view:'hip-front'},
- fessier:{n:'fessiers et rotateurs',keep:['gm','gn','gx','pi','oi','oe','ge','qf'],view:'hip-back'},
+ adduct:{n:'adducteurs',keep:['pe','al','ab','am','amn','gr'],view:'thigh-inner'},
  quadri:{n:'quadriceps',keep:['rf','vl','vm','vi','rpl','rpm'],view:'thigh-front'},
  ischios:{n:'ischio-jambiers',keep:['bf','bs','st','sm'],view:'thigh-back'},
- adduct:{n:'adducteurs',keep:['pe','al','ab','am','amn','gr'],view:'thigh-inner'},
- genou:{n:'genou',keep:['rf','vl','vm','vi','sa','gr','st','sm','bf','bs','ga','po','pl','it','rpl','rpm','Lk'],view:'knee-front'},
- mollet:{n:'mollet',keep:['ga','so','pl','po','tp','fd','fh','ac'],view:'leg-back'},
+ genou:{n:'muscles autour du genou',keep:['rf','vl','vm','vi','sa','gr','st','sm','bf','bs','ga','po','pl','it','rpl','rpm','Lk'],view:'knee-front'},
+ mollet:{n:'mollet (triceps sural)',keep:['ga','so','pl','ac'],view:'leg-back'},
+ molprof:{n:'profonds du mollet',keep:['po','fd','fh','tp'],view:'leg-back'},
+ releveurs:{n:'releveurs du pied (devant de la jambe)',keep:['ta','ed','eh','ft','tel','res','rei'],view:'leg-front'},
+ fibul:{n:'fibulaires (cheville extérieure)',keep:['fl','fb','ft','rfs','rfi','La'],view:'ankle-out'},
  achille:{n:"tendon d'Achille",keep:['ac','so','ga','pl','fh'],view:'achilles'},
- fibul:{n:'cheville extérieure',keep:['fl','fb','ft','ed','rfs','rfi','rei','La'],view:'ankle-out'},
- pied:{n:'plante du pied',keep:['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p12','p16','lp'],view:'foot-sole'}};
+ plante:{n:'plante du pied',keep:['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p12','p16','p20','apl2','lp'],view:'foot-sole'},
+ planteprof:{n:'profonds de la plante',keep:['p4','p5','p6','p7','p8','p9','p10','p12','p16','p20','lp'],view:'foot-sole'}};
+// Régions du menu Vues : boîte en cm (|x| depuis le plan médian, hauteur y), vues caméra, modes focus.
+const RG=[
+ {id:'tete',n:'Tête',x:[0,12],y:[66,95],v:[['head-front','Face'],['head-side','Profil'],['face','Visage'],['jaw','Mâchoire (ATM)']],f:['mimique','mimprof','mastic','pteryg','oeil']},
+ {id:'cou',n:'Cou et nuque',x:[0,15],y:[56,95],v:[['neck-front','Cou, devant'],['neck-side','Cou, profil'],['nape','Nuque']],f:['cousup','suprahy','infrahy','scalenes','flexcou','extnuque','profnuque','sousocc']},
+ {id:'epaule',n:'Épaule',x:[3,27],y:[44,68],v:[['shoulder-front','Devant'],['shoulder-side','Côté'],['shoulder-back','Arrière et omoplate']],f:['deltoide','coiffe','omoplate','epprof']},
+ {id:'bras',n:'Bras et coude',x:[10,30],y:[20,64],v:[['arm-front','Bras, devant'],['arm-back','Bras, arrière'],['elbow-out','Coude, extérieur'],['elbow-in','Coude, intérieur']],f:['flexcoude','extcoude','brasprof','coude']},
+ {id:'avbras',n:'Avant-bras et main',x:[16,42],y:[-18,32],v:[['forearm-front','Avant-bras, face palmaire'],['forearm-back','Avant-bras, dos'],['wrist','Poignet'],['hand-palm','Paume'],['hand-back','Dos de la main'],['thumb','Pouce']],f:['flexpoi','extpoi','abprof','main','pouce']},
+ {id:'tronc',n:'Thorax et abdomen',x:[0,19],y:[2,64],v:[['chest','Pectoraux'],['ribs','Côtes, flanc'],['abs','Abdominaux'],['pelvic','Plancher pelvien']],f:['pecto','respi','abdos','abdprof','perinee']},
+ {id:'dos',n:'Dos',x:[0,19],y:[2,72],v:[['upperback','Haut du dos'],['lowerback','Bas du dos']],f:['dossup','interomo','erecteurs','dosprof','lombaires']},
+ {id:'hanche',n:'Bassin et hanche',x:[0,22],y:[-12,24],v:[['hip-front','Devant'],['hip-groin',"Pli de l'aine"],['hip-side','Côté extérieur'],['hip-back','Fesse']],f:['flexhanche','fessiers','rotprof','aine','adduct']},
+ {id:'cuisse',n:'Cuisse et genou',x:[0,22],y:[-48,8],v:[['thigh-front','Cuisse, devant'],['thigh-back','Cuisse, arrière'],['thigh-inner','Cuisse, intérieur'],['knee-front','Genou, devant'],['knee-back','Genou, arrière']],f:['quadri','ischios','adduct','genou']},
+ {id:'jambe',n:'Jambe et pied',x:[0,22],y:[-97,-32],v:[['leg-front','Jambe, devant'],['leg-back','Mollet'],['achilles',"Tendon d'Achille"],['ankle-out','Cheville, extérieur'],['ankle-in','Cheville, intérieur'],['foot-top','Pied, dessus'],['foot-sole','Plante du pied']],f:['mollet','molprof','releveurs','fibul','achille','plante','planteprof']}];
+Object.entries(FOC).forEach(([k,F])=>{const r=RG.find(r=>r.f.includes(k));if(r)F.r=r.id});
+// Modes créés par l'utilisateur : stockés dans son navigateur (localStorage), rien n'est envoyé.
+let MODES=[];try{MODES=JSON.parse(localStorage.getItem('body-modes-v1')||'[]')}catch(e){MODES=[]}
+const saveModes=()=>{try{localStorage.setItem('body-modes-v1',JSON.stringify(MODES))}catch(e){}};
+let curReg=null,clip=true;try{clip=localStorage.getItem('body-clip')!=='0'}catch(e){}
+const rgOf=id=>RG.find(r=>r.id===id);
+function getF(k){if(!k)return null;if(k.startsWith('u:')){const m=MODES.find(x=>'u:'+x.id===k);return m?{n:m.n,keep:m.k,r:m.r,view:null,u:1}:null}return FOC[k]||null}
+// une pièce appartient à une région si au moins 20 % de ses sommets (ou 200 sommets échantillonnés) sont dans la boîte
+function inReg(p,r){p.rg=p.rg||{};if(p.rg[r.id]===undefined){const v=p.v;let n=0,t=0;for(let i=0;i<v.length;i+=9){t++;const ax=Math.abs(v[i]),y=v[i+1];if(ax>=r.x[0]&&ax<=r.x[1]&&y>=r.y[0]&&y<=r.y[1])n++}p.rg[r.id]=n>=.2*t||n>=200}return p.rg[r.id]}
 let fmode=null;
 const parts=[],pickables=[],chipOn={},pins=[];let LM={D:[],G:[]},REG={},ready=false,focus=null,focusAll=false,isoSide=null;
 const MID=V(0,4,1),tmp=new THREE.Vector3();let BBH=180;
@@ -262,9 +313,9 @@ const OVD=()=>Math.max(BBH*.54/Math.tan(17.5*Math.PI/180),40*.54/(Math.tan(17.5*
 const chipT={};
 function ghost(p,on,go=.09){const m=p.mesh.material,op=OPAC[p.k];p.mesh.userData.ghost=on;m.transparent=on||!!op;m.opacity=on?go:(op||1);m.depthWrite=!(on||op);m.needsUpdate=true}
 function applyVis(){
-  const F=fmode&&FOC[fmode];let band=null;
+  const F=getF(fmode),RR=clip&&curReg?rgOf(curReg):null;let band=null;
   if(F){let a=1e9,b=-1e9;parts.forEach(p=>{if(F.keep.includes(p.k)&&(!isoSide||!p.s||p.s===isoSide)){a=Math.min(a,p.ymin);b=Math.max(b,p.ymax)}});band=[a-5,b+5]}
-  parts.forEach(p=>{const sideOk=!isoSide||!p.s||p.s===isoSide;
+  parts.forEach(p=>{const sideOk=(!isoSide||!p.s||p.s===isoSide)&&(!RR||(F&&F.u&&F.keep.includes(p.k))||inReg(p,RR));
     const vis=chipOn[p.k]!==false&&(!skel||isB(p.k)||isI(p.k));
     if(!F){ghost(p,!!chipT[p.k],.22);p.mesh.visible=sideOk&&vis;return}
     const inBand=p.ymax>=band[0]&&p.ymin<=band[1];
@@ -274,7 +325,7 @@ function applyVis(){
   pins.forEach(p=>{const ok=!isoSide||p.s===isoSide;p.mesh.visible=ok;p.hide=!ok});
 }
 function look(target,dir,dist){controls.target.copy(target);camera.position.copy(target).add(dir.clone().normalize().multiplyScalar(dist));controls.update();need=true}
-function overview(keepIso){focus=null;focusAll=false;fmode=null;if(!keepIso)isoSide=null;if($('fmode'))$('fmode').value='';applyVis();look(MID,V(0,.05,1),OVD());controls.maxDistance=OVD()*1.6;hint.textContent="Touche pour poser un point · clic droit ou appui long pour masquer."}
+function overview(keepIso){focus=null;focusAll=false;fmode=null;curReg=null;if(!keepIso)isoSide=null;if($('fmode'))$('fmode').value='';applyVis();look(MID,V(0,.05,1),OVD());controls.maxDistance=OVD()*1.6;hint.textContent="Touche un muscle pour ses options · double-touche pour poser un point."}
 function setFocus(s,target,dir,dist,all){
   focus=s;focusAll=!!all;$('side').value=s;applyVis();look(target,dir||V(0,.05,1),(dist||70)*Math.max(1,.7/camera.aspect));
   hint.textContent=`Côté ${SIDE[s]} · touche pour poser un point · dézoome pour revenir`;
@@ -286,7 +337,7 @@ function regionView(v){
   const lat=V(-m,0,0),med=V(m,0,0),front=V(0,.1,1),back=V(0,.1,-1),D=(x,y,z)=>V(x*m,y,z);
   const P={
     'head-front':[R('head',0,0,0).setX(0),front,48,1],'head-side':[R('head'),D(-1,.1,.15),50],'face':[R('face').setX(0),V(0,.05,1),34,1],'jaw':[R('jaw'),D(-1,.05,.35),30],
-    'neck-front':[R('neck',0,-1,7).setX(0),V(0,.15,1),40,1],'nape':[R('neck',0,1,-3).setX(0),V(0,.15,-1),42,1],
+    'neck-front':[R('neck',0,-1,7).setX(0),V(0,.15,1),40,1],'nape':[R('neck',0,1,-3).setX(0),V(0,.15,-1),42,1],'neck-side':[R('neck',0,0,1),D(-1,.12,.15),44],
     'shoulder-front':[R('humhead',2,0,2),front,40],'shoulder-side':[R('humhead'),D(-1,.15,.1),40],'shoulder-back':[R('scapula'),back,46],
     'arm-front':[R('arm'),front,50],'arm-back':[R('arm'),back,50],'elbow-out':[R('elbow'),D(-1,.05,-.2),40],'elbow-in':[R('elbow'),D(.45,.05,1),40],
     'forearm-front':[R('forearm'),front,44],'forearm-back':[R('forearm'),back,44],'wrist':[R('wrist'),D(-.2,.1,1),24],
@@ -302,7 +353,11 @@ function regionView(v){
   if(P)setFocus(s,P[0],P[1],P[2],P[3]);
 }
 $('overview').onclick=overview;
-function setMode(k){if(!ready)return;$('fmode').value=k||'';fmode=k||null;if(k){regionView(FOC[k].view);hint.textContent=`Focus ${FOC[k].n} · côté ${SIDE[focus]}`}else applyVis();syncMobile()}
+function fitKeep(ks){const s=$('side').value;let a=V(1e9,1e9,1e9),b=V(-1e9,-1e9,-1e9);parts.forEach(p=>{if(!ks.includes(p.k)||(p.s&&p.s!==s))return;const v=p.v;for(let i=0;i<v.length;i+=30){a.min(V(v[i],v[i+1],v[i+2]));b.max(V(v[i],v[i+1],v[i+2]))}});if(a.x>b.x)return;const c=a.clone().add(b).multiplyScalar(.5),e=b.clone().sub(a).length();
+  // devant ou derrière : comparer la profondeur des muscles choisis à celle des os à la même hauteur
+  let zs=0,n=0;parts.forEach(p=>{if(!isB(p.k)||p.ymax<c.y-6||p.ymin>c.y+6)return;const v=p.v;for(let i=0;i<v.length;i+=60){if(Math.abs(v[i+1]-c.y)<6){zs+=v[i+2];n++}}});
+  const dir=n&&c.z<zs/n-1?V(0,.1,-1):V(0,.1,1);setFocus(s,c,dir,Math.max(25,e*1.4))}
+function setMode(k){if(!ready)return;const F=getF(k);$('fmode').value=k||'';fmode=F?k:null;if(F){if(F.r)curReg=F.r;if(F.view)regionView(F.view);else{curReg=F.r||null;fitKeep(F.keep)}hint.textContent=`Focus ${F.n}`}else applyVis();syncMobile()}
 $('fmode').onchange=e=>setMode(e.target.value);
 $('preset-view').onchange=e=>{regionView(e.target.value);e.target.value=''};
 $('side').onchange=e=>{if(isoSide){isoSide=e.target.value;applyVis()}if(focus)setFocus(e.target.value,controls.target.clone().setX(-controls.target.x),camera.position.clone().sub(controls.target).setX(-(camera.position.x-controls.target.x)),camera.position.distanceTo(controls.target),focusAll)};
@@ -331,14 +386,14 @@ Promise.all([fetch('corps.json').then(r=>r.json()),fetch('corps.b64.txt').then(r
   $('chips').innerHTML=$('m-chips').innerHTML=SECT.map(([t,ks])=>`<div class="chipsec"><h3>${t}</h3><div class="chips">${ks.filter(k=>first[k]).map(k=>`<button class="chip" aria-pressed="${chipOn[k]!==false}" data-k="${k}"><i style="background:${hex(first[k].c)};outline:1px solid var(--line)"></i>${LAB[k]||first[k].n}</button>`).join('')}</div></div>`).join('');
   overview();
   $('load').hidden=true;ready=true;need=true;
-  restore();applyVis();
+  restore();applyVis();updBack();
 }).catch(()=>{$('load').textContent='Le modèle n\'a pas pu se charger. Recharge la page.'});
 const TEND=new THREE.Color(0xf1eee4),CART=new THREE.Color(0xbfd8e8),tc=new THREE.Color();
 function paint(p,c){tc.setHex(c);if(!p.fl){p.mesh.material.color.copy(tc);return}const a=p.mesh.geometry.attributes.color.array;
   for(let i=0;i<p.fl.length;i++){const f=p.fl[i],q=f===1?TEND:f===2?CART:tc;a[i*3]=q.r;a[i*3+1]=q.g;a[i*3+2]=q.b}p.mesh.geometry.attributes.color.needsUpdate=true}
 function setSkel(on){skel=on;parts.forEach(p=>{if(isB(p.k))paint(p,on&&BGC[p.k.slice(2)]?BGC[p.k.slice(2)][1]:p.c)});applyVis();need=true}
 function resetAll(){Object.keys(chipOn).forEach(k=>delete chipOn[k]);DEF_OFF.forEach(k=>chipOn[k]=false);Object.keys(chipT).forEach(k=>delete chipT[k]);
-  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));isoSide=null;UNDO.length=0;closeCtx();hidePop();
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));isoSide=null;UNDO.length=0;updBack();closeCtx();hidePop();
   if(skel)setSkel(false);NAV['m-mus']=[musRoot];NAV['m-views']=[viewRoot];lastView='';overview();applyVis();need=true}
 function show(k,on){chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on));applyVis()}
 const KEYS=()=>[...new Set(parts.map(p=>p.k))].filter(k=>!isB(k));
@@ -413,7 +468,7 @@ renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId)
 renderer.domElement.addEventListener('pointerup',e=>{
   const wasLP=lpShown,lpm=lpMesh,lpx=e.clientX,lpy=e.clientY;hideLP();
   const wasMulti=multi;act.delete(e.pointerId);if(wasMulti){down=null;return}
-  if(wasLP){down=null;if(lpm)openCtx(lpm,lpx,lpy,lpPt);return}
+  if(wasLP){down=null;return}  // appui long : affiche seulement le nom
   const touch=e.pointerType==='touch';
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(touch?12:6)||(touch&&performance.now()-t0>600)){down=null;return}down=null;
   if(e.button===2||(e.button===0&&e.ctrlKey)){const h=hit(e);if(h)openCtx(h.object,e.clientX,e.clientY,h.point);return}
@@ -421,12 +476,18 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(delMode){const i=pinAt(e);if(i>=0)removePin(i);return}
   {const i=pinAt(e);if(i>=0){showPop(i);return}}
   hidePop();
-  const h=hit(e);if(!h)return;
-  const s=h.object.userData.s||(h.point.x<0?'D':'G');
+  // un toucher ouvre le menu du muscle ; deux touchers rapides posent un point
+  const now=performance.now(),cx=e.clientX,cy=e.clientY;
+  if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(h0)putPin(h0);return}
+  if(tapT)clearTimeout(tapT.id);
+  const h=hit(e);
+  tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)openCtx(h.object,cx,cy,h.point)},330)};
+});
+let tapT=null;
+function putPin(h){const s=h.object.userData.s||(h.point.x<0?'D':'G');
   const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
   if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
-  addPin(h.point,h.object.userData.name,s);save();
-});
+  addPin(h.point,h.object.userData.name,s);save()}
 renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'){if(lpShown){lpAt(e.clientX,e.clientY);return}if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)hideLP();return}
   if(e.buttons){tip.hidden=true;hovered=-1;return}
@@ -459,12 +520,15 @@ const IC={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
  grp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
  side:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18"/><path d="M5 7h4M5 12h4M5 17h4" opacity=".4"/><rect x="14" y="5" width="6" height="14" rx="2"/></svg>',
  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
  hideg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12h8"/></svg>'};
 let ctxK=null,ctxSide=null;const UNDO=[];
-const snap=lbl=>{UNDO.push({lbl,on:{...chipOn},t:{...chipT},iso:isoSide});if(UNDO.length>30)UNDO.shift()};
-function undo(){const u=UNDO.pop();if(!u)return;Object.keys(chipOn).forEach(k=>delete chipOn[k]);Object.assign(chipOn,u.on);Object.keys(chipT).forEach(k=>delete chipT[k]);Object.assign(chipT,u.t);isoSide=u.iso;document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));applyVis();need=true;syncMobile()}
+const snap=lbl=>{UNDO.push({lbl,on:{...chipOn},t:{...chipT},iso:isoSide,fm:fmode,cr:curReg,cl:clip,sk:skel,fo:focus,fa:focusAll,lv:lastView,cp:camera.position.clone(),ct:controls.target.clone(),mx:controls.maxDistance});if(UNDO.length>40)UNDO.shift();updBack()};
+const updBack=()=>{const b=$('m-back');if(b)b.classList.toggle('dim',!UNDO.length)};
+function undo(){const u=UNDO.pop();if(!u)return;Object.keys(chipOn).forEach(k=>delete chipOn[k]);Object.assign(chipOn,u.on);Object.keys(chipT).forEach(k=>delete chipT[k]);Object.assign(chipT,u.t);isoSide=u.iso;if(u.cp){fmode=u.fm;curReg=u.cr;clip=u.cl;focus=u.fo;focusAll=u.fa;lastView=u.lv;if(skel!==u.sk)setSkel(u.sk);controls.target.copy(u.ct);camera.position.copy(u.cp);controls.maxDistance=u.mx;controls.update()}document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));applyVis();need=true;updBack();syncMobile()}
 const secOf=k=>(SECT.find(x=>x[1].includes(k))||[])[0];
-function openCtx(mesh,x,y,pt){
+let ctxHit=null;
+function openCtx(mesh,x,y,pt){ctxHit=pt?{object:mesh,point:pt.clone()}:null;
   const sd=mesh.userData.s||(pt?(pt.x<0?'D':'G'):null);ctxSide=sd;
   const k=mesh.userData.k,r=stage.getBoundingClientRect(),c=$('ctx'),sec=secOf(k);ctxK=k;
   const nm=(k[0]==='L'&&LAB[k])?LAB[k]:mesh.userData.name;
@@ -473,6 +537,7 @@ function openCtx(mesh,x,y,pt){
   c.innerHTML=`<div class="ch"><div class="ct">${esc(nm)}</div>${mob?'':'<button class="cx" data-c="close" aria-label="Fermer">✕</button>'}</div>
    ${UNDO.length?`<button class="undo" data-c="undo">${IC.back}Retour<span class="sub">${esc(UNDO[UNDO.length-1].lbl)}</span></button><hr>`:''}
    ${mesh.userData.f?`<div class="cf">Fonction (Z-Anatomy) : ${esc(mesh.userData.f)}</div>`:''}
+   ${pt?`<button data-c="pin">${IC.pin}Poser un point ici</button>`:''}
    <button data-c="hide">${IC.eye}${isB(k)?'Masquer : '+esc(LAB[k]):'Masquer'}</button>
    <button data-c="ghost">${IC.ghost}${chipT[k]?'Rendre opaque':'Transparence légère'}</button>
    ${!isB(k)?`<button data-c="solo">${IC.solo}Afficher seulement celui-ci</button>`:''}
@@ -487,7 +552,7 @@ function openCtx(mesh,x,y,pt){
 function closeCtx(){const c=$('ctx');if(c&&!c.hidden){c.hidden=true;ctxK=null}}
 $('ctx').addEventListener('pointerdown',e=>e.stopPropagation());
 $('ctx').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!ctxK)return;const k=ctxK,a=b.dataset.c,sec=secOf(k),nm=$('ctx').querySelector('.ct').textContent.replace(/ \([DG]\)$/,'');closeCtx();
-  if(a==='close')return;if(a==='undo'){undo();return}
+  if(a==='close')return;if(a==='undo'){undo();return}if(a==='pin'){if(ctxHit)putPin(ctxHit);return}
   snap({hide:'Masquer '+nm,ghost:'Transparence '+nm,solo:'Seulement '+nm,hidegroup:'Masquer '+(sec||'').replace(' (blanc)',''),iso:'Isoler un côté',both:'Deux côtés',group:''}[a]||a);if(a==='group')UNDO.pop();
   if(a==='hide'){chipT[k]=false;setKeys([k],false)}
   else if(a==='ghost'){chipT[k]=!chipT[k];chipOn[k]=true;applyVis();need=true}
@@ -515,9 +580,9 @@ function setKeys(ks,on){ks.forEach(k=>{chipOn[k]=on;document.querySelectorAll(`.
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const rk=k=>LAY[k]?LAY[k][1]:(SUPERF.includes(k)?1:2);
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const tgRow=k=>{const p=firstPart(k),c=isB(k)&&BGC[k.slice(2)]?BGC[k.slice(2)][1]:p.c;return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(c)}"></i><span>${esc(LAB[k]||p.n)}${chipT[k]&&isOn(k)?' <em class="tr">transparent</em>':''}</span>${LAY[k]?`<small>plan ${LAY[k][1]}</small>`:''}<b>✓</b></button>`};
+const tgRow=k=>{const p=firstPart(k),c=isB(k)&&BGC[k.slice(2)]?BGC[k.slice(2)][1]:p.c;return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(c)}"></i><span>${esc(LAB[k]||p.n)}${chipT[k]&&isOn(k)?' <em class="tr">transparent</em>':''}</span><b>✓</b></button>`};
 // --- Muscles : régions > groupes > muscles, avec recherche
-const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" placeholder="Rechercher un muscle, un tendon…" autocomplete="off"><div id="m-res"></div><div id="m-home"><div class="mini"><button data-act="all">Tout afficher</button><button data-act="none">Tout masquer</button><button data-act="deep">Profonds</button></div><div class="grp">${REGM.map((r,i)=>{const ks=regKeys(r);return `<div class="r2"><button class="go" data-reg="${i}"><span>${r[0]}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-sreg="${i}" aria-label="Afficher ou masquer ${r[0]}"></button></div>`}).join('')}</div></div>`,
+const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" placeholder="Rechercher un muscle, un tendon…" autocomplete="off"><div id="m-res"></div><div id="m-home"><div class="mini"><button data-act="all">Tout afficher</button><button data-act="none">Tout masquer</button></div><div class="grp">${REGM.map((r,i)=>{const ks=regKeys(r);return `<div class="r2"><button class="go" data-reg="${i}"><span>${r[0]}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-sreg="${i}" aria-label="Afficher ou masquer ${r[0]}"></button></div>`}).join('')}</div></div>`,
  after(){const q=$('m-q');q.oninput=()=>{const v=norm(q.value.trim());$('m-home').hidden=!!v;
   if(!v){$('m-res').innerHTML='';return}const hits=[...new Set(SECT.flatMap(s=>s[1]))].filter(k=>firstPart(k)&&norm((LAB[k]||'')+' '+(ALI[k]||'')+' '+(LAY[k]?LAY[k][0]:'')).includes(v)).slice(0,40);
   $('m-res').innerHTML=hits.length?`<div class="grp">${hits.map(tgRow).join('')}</div>`:'<p class="cnt">Aucun résultat</p>'}}};
@@ -525,7 +590,7 @@ const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" pla
 const layer=(ks,m)=>{ks=[...new Set(ks)];ks.forEach(k=>chipT[k]=false);if(m==='deep')m='p2';const n=m[0]==='p'?+m[1]:0;
   const keep=k=>m==='all'||(m==='sup'&&rk(k)===1)||(n&&rk(k)>=n);setKeys(ks.filter(keep),true);setKeys(ks.filter(k=>!keep(k)),false)};
 const layerBar=(attr,v,ks)=>{const mx=Math.max(1,...(ks||[]).map(rk)),b=([m,t])=>`<button data-${attr}="${esc(v)}" data-m="${m}">${t}</button>`;
-  return `<div class="mini">${[['all','Tout'],['sup','Plan 1'],['none','Aucun']].map(b).join('')}</div>`+(mx>1?`<div class="mini pl"><span>Retirer</span>${[['p2','plan 1'],['p3','plans 1–2'],['p4','plans 1–3']].slice(0,mx-1).map(b).join('')}</div>`:'')};
+  return `<div class="mini">${[['all','Tout afficher'],['none','Tout masquer']].map(b).join('')}</div>`};
 const regPage=i=>({t:REGM[i][0],h:()=>layerBar('lreg',i,regKeys(REGM[i]))+`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
 const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t),al=(LAL[SKEY[t]]||[]).flatMap(x=>x[1]);const own=ks.filter(k=>!al.includes(k));
   const groups=[];own.forEach(k=>{const g=LAY[k]?LAY[k][0]:'';let G=groups.find(x=>x[0]===g);if(!G)groups.push(G=[g,[]]);G[1].push(k)});
@@ -534,6 +599,7 @@ const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t),al=(LAL
 const SKEY={'Épaule et omoplate':'shoulder'};
 NAV['m-mus']=[musRoot];
 $('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tg||d.sreg||d.ssec||d.lreg!==undefined||d.lsec||d.act)snap('Muscles');
   if(d.back){NAV['m-mus'].pop();draw('m-mus');return}
   if(d.reg){go('m-mus',regPage(+d.reg));return}
   if(d.sec){go('m-mus',secPage(d.sec));return}
@@ -543,26 +609,61 @@ $('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.lreg!==undefined){layer(regKeys(REGM[+d.lreg]),d.m);draw('m-mus');return}
   if(d.lsec){layer(secKeys(d.lsec),d.m);draw('m-mus');return}
   if(d.act){if(d.act==='all'){Object.keys(chipT).forEach(k=>chipT[k]=false);setKeys([...KEYS(),...BKEYS()].filter(k=>!DEF_OFF.includes(k)),true)}else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep')layer(KEYS().filter(k=>!DEF_OFF.includes(k)),'p2');draw('m-mus')}});
-// --- Vues : côté + vue d'ensemble > régions > vues et modes focus
-const VREG=[...$('preset-view').querySelectorAll('optgroup')].map(g=>g.label);
-const vOpts=l=>[...$('preset-view').querySelectorAll(`optgroup[label="${l}"] option`)],fOpts=l=>[...$('fmode').querySelectorAll(`optgroup[label="${l}"] option`)];
+// --- Vues : régions > vues caméra, modes focus, modes personnels
 const cap=t=>t.replace(/^./,c=>c.toUpperCase());
-const viewRoot={t:'Vues',h:()=>{const sd=focus||$('side').value;return `<div class="seg" style="margin-bottom:8px"><button data-skel="0" class="${skel?'':'on'}">Corps</button><button data-skel="1" class="${skel?'on':''}">Squelette</button></div><div class="seg" id="m-seg"><button data-side="D" class="${sd==='D'?'on':''}">Côté droit</button><button data-side="G" class="${sd==='G'?'on':''}">Côté gauche</button></div><h4>Affichage</h4><div class="grp"><button class="row ${!focus?'on':''}" data-act="overview">Vue d'ensemble</button>${fmode?`<button class="row" data-f="">Quitter le focus ${esc(FOC[fmode].n)}</button>`:''}</div><h4>Insertions musculaires</h4><div class="grp"><button class="row ${isOn('io')?'on':''}" data-ins="io"><span><b style="color:#d8342c">●</b> Origines</span></button><button class="row ${isOn('ie')?'on':''}" data-ins="ie"><span><b style="color:#2f6fde">●</b> Terminaisons</span></button></div><h4>Régions</h4><div class="grp">${VREG.map((l,i)=>`<div class="r2"><button class="go" data-vreg="${i}"><span>${esc(l)}</span><small>${vOpts(l).length} vues · ${fOpts(l).length} focus</small><em>›</em></button></div>`).join('')}</div>`}};
-const V2M={'Tête et cou':0,'Épaule et bras':2,'Tronc':1,'Hanche et jambe':3};
-const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Muscles de la région</h4><div class="grp"><button class="row" data-vl="sup">Plan superficiel seul</button><button class="row" data-vl="p2">Retirer le plan 1</button><button class="row" data-vl="p3">Retirer les plans 1 et 2</button><button class="row" data-vl="p4">Plan le plus profond seul</button><button class="row" data-vl="all">Tout afficher</button></div><h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
+const myModes=rid=>MODES.filter(m=>rid===undefined||m.r===rid);
+const modeRow=m=>`<div class="r2"><button class="go ${fmode==='u:'+m.id?'cur':''}" data-f="u:${m.id}"><span>${esc(m.n)}</span><small>${m.k.length} muscle${m.k.length>1?'s':''}</small></button><button class="ed" data-edit="${m.id}" aria-label="Modifier ${esc(m.n)}">✎</button></div>`;
+const viewRoot={t:'Vues',h:()=>{const sd=focus||$('side').value,F=getF(fmode),mm=myModes();
+  return `<div class="seg" style="margin-bottom:8px"><button data-skel="0" class="${skel?'':'on'}">Corps</button><button data-skel="1" class="${skel?'on':''}">Squelette</button></div>
+  <div class="seg" style="margin-bottom:8px"><button data-side="D" class="${sd==='D'?'on':''}">Côté droit</button><button data-side="G" class="${sd==='G'?'on':''}">Côté gauche</button></div>
+  <div class="seg"><button data-clip="1" class="${clip?'on':''}">Région seule</button><button data-clip="0" class="${clip?'':'on'}">Corps entier</button></div>
+  <div class="grp" style="margin-top:12px"><button class="row ${!focus?'on':''}" data-act="overview">Vue d'ensemble</button>${F?`<button class="row" data-f="">Quitter : ${esc(F.n)}</button>`:''}</div>
+  <h4>Régions</h4><div class="grp">${RG.map((r,i)=>`<div class="r2"><button class="go ${curReg===r.id?'cur':''}" data-rg="${i}"><span>${esc(r.n)}</span><small>${r.v.length} vues · ${r.f.length+myModes(r.id).length} focus</small><em>›</em></button></div>`).join('')}</div>
+  <h4>Mes modes</h4><div class="grp">${mm.map(modeRow).join('')}<button class="row add" data-new="">＋ Créer un mode</button></div>
+  <h4>Insertions musculaires</h4><div class="grp"><button class="row ${isOn('io')?'on':''}" data-ins="io"><span><b style="color:#d8342c">●</b> Origines</span></button><button class="row ${isOn('ie')?'on':''}" data-ins="ie"><span><b style="color:#2f6fde">●</b> Terminaisons</span></button></div>`}};
+const rgPage=i=>{const r=RG[i];return {t:r.n,rg:r.id,h:()=>`<h4>Vues</h4><div class="grp">${r.v.map(([v,t])=>`<button class="row ${v===lastView&&curReg===r.id&&!fmode?'on':''}" data-v="${v}">${esc(t)}</button>`).join('')}</div>
+  <h4>Focus</h4><div class="grp">${r.f.map(k=>`<button class="row ${k===fmode?'on':''}" data-f="${k}">${esc(cap(FOC[k].n))}</button>`).join('')}</div>
+  <h4>Mes modes</h4><div class="grp">${myModes(r.id).map(modeRow).join('')}<button class="row add" data-new="${r.id}">＋ Créer un mode</button></div>`}};
+// éditeur de mode : nom, muscles cochés, région ou corps entier
+const MKEYS=()=>{const sk=new Set(['Squelette','Insertions musculaires (Z-Anatomy)']);return SECT.filter(x=>!sk.has(x[0]))};
+function editPage(id,rid){const m=MODES.find(x=>x.id===id);const D={n:m?m.n:'',ks:new Set(m?m.k:[]),r:m?m.r:(rid||null),all:!(m?m.r:rid),q:'',del:0};
+  const list=()=>{const R=D.r&&!D.all?rgOf(D.r):null,v=norm(D.q),seen=new Set();
+    const html=MKEYS().map(([t,ks])=>{const x=ks.filter(k=>{if(seen.has(k)||!firstPart(k))return false;if(R&&!parts.some(p=>p.k===k&&inReg(p,R)))return false;if(v&&!norm((LAB[k]||'')+' '+(ALI[k]||'')).includes(v))return false;seen.add(k);return true});
+      return x.length?`<h4>${esc(t.replace(' (blanc)',''))}</h4><div class="grp">${x.map(k=>{const p=firstPart(k);return `<button class="tg ${D.ks.has(k)?'':'off'}" data-ek="${k}"><i style="background:${hex(p.c)}"></i><span>${esc(LAB[k]||p.n)}</span><b>✓</b></button>`}).join('')}</div>`:''}).join('');
+    $('ed-list').innerHTML=html||'<p class="cnt">Aucun muscle</p>';$('ed-c').textContent=D.ks.size?`${D.ks.size} choisi${D.ks.size>1?'s':''}`:'Coche les muscles à mettre en avant.'};
+  return {t:m?'Modifier le mode':'Nouveau mode',mid:m?m.id:null,D,list,h:()=>`<input class="srch" id="ed-n" maxlength="60" placeholder="Nom du mode, par ex. Mon genou" value="${esc(D.n)}" autocomplete="off">
+   ${D.r?`<div class="seg" style="margin-bottom:10px"><button data-eall="0" class="${D.all?'':'on'}">${esc(rgOf(D.r).n)}</button><button data-eall="1" class="${D.all?'on':''}">Tout le corps</button></div>`:''}
+   <input class="srch" id="ed-q" type="search" placeholder="Rechercher un muscle…" autocomplete="off" value="${esc(D.q)}"><p class="cnt" id="ed-c"></p>
+   <div class="mini"><button class="pri" data-esave="1">Enregistrer</button>${m?`<button class="dng" data-edel="1">${D.del?'Confirmer la suppression':'Supprimer'}</button>`:''}</div>
+   <div id="ed-list"></div>`,
+   after(){$('ed-n').oninput=e=>{D.n=e.target.value};$('ed-q').oninput=e=>{D.q=e.target.value;list()};list()}}}
 NAV['m-views']=[viewRoot];
-$('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.back){NAV['m-views'].pop();draw('m-views');return}
+$('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,st=NAV['m-views'],pg=st[st.length-1];
+  if(d.skel!==undefined||d.clip!==undefined||d.ins||d.rg!==undefined||d.v||d.f!==undefined||d.esave||d.side)snap('Vue');
+  if(d.back){st.pop();draw('m-views');return}
   if(d.skel!==undefined){setSkel(d.skel==='1');draw('m-views');return}
+  if(d.clip!==undefined){clip=d.clip==='1';try{localStorage.setItem('body-clip',clip?'1':'0')}catch(err){}applyVis();need=true;draw('m-views');return}
   if(d.ins){setKeys([d.ins],!isOn(d.ins));draw('m-views');return}
-  if(d.vreg){go('m-views',vregPage(+d.vreg));return}
-  if(d.vl){const st=NAV['m-views'],l=st[st.length-1].t;layer(regKeys(REGM[V2M[l]]),d.vl);closeSheets();return}
-  if(d.v){lastView=d.v;regionView(d.v);closeSheets();return}
+  if(d.rg!==undefined){const r=RG[+d.rg];if(fmode)fmode=null;curReg=r.id;lastView=r.v[0][0];regionView(lastView);go('m-views',rgPage(+d.rg));return}
+  if(d.v){if(pg.rg)curReg=pg.rg;fmode=null;lastView=d.v;regionView(d.v);closeSheets();return}
   if(d.f!==undefined){setMode(d.f);closeSheets();return}
-  if(d.side){const sel=$('side');sel.value=d.side;sel.dispatchEvent(new Event('change'));draw('m-views');return}});
-$('m-reset').onclick=e=>{e.stopPropagation();closeSheets();if(ready)resetAll()};
+  if(d.new!==undefined){go('m-views',editPage(null,d.new||curReg));return}
+  if(d.edit){go('m-views',editPage(d.edit));return}
+  if(d.ek){const D=pg.D;D.ks.has(d.ek)?D.ks.delete(d.ek):D.ks.add(d.ek);b.classList.toggle('off',!D.ks.has(d.ek));$('ed-c').textContent=D.ks.size?`${D.ks.size} choisi${D.ks.size>1?'s':''}`:'Coche les muscles à mettre en avant.';return}
+  if(d.eall!==undefined){pg.D.all=d.eall==='1';draw('m-views');return}
+  if(d.edel){const D=pg.D;if(!D.del){D.del=1;b.textContent='Confirmer la suppression';return}
+    if(fmode==='u:'+pg.mid){fmode=null;applyVis()}MODES=MODES.filter(m=>m.id!==pg.mid);saveModes();st.pop();draw('m-views');return}
+  if(d.esave){const D=pg.D;if(!D.ks.size){$('ed-c').textContent='Choisis au moins un muscle.';return}
+    const nm=D.n.trim()||`Mon mode ${MODES.length+1}`;let m=pg.mid&&MODES.find(x=>x.id===pg.mid);
+    if(m){m.n=nm;m.k=[...D.ks];m.r=D.all?null:D.r}else{m={id:Date.now().toString(36),n:nm,k:[...D.ks],r:D.all?null:D.r};MODES.push(m)}
+    saveModes();st.pop();setMode('u:'+m.id);closeSheets();return}
+  if(d.side){const sel=$('side');sel.value=d.side;sel.dispatchEvent(new Event('change',{bubbles:true}));draw('m-views');return}});
+$('m-back').onclick=e=>{e.stopPropagation();closeSheets();closeCtx();if(ready)undo()};
+let armT=null;$('m-hard').onclick=e=>{e.stopPropagation();const b=e.currentTarget;closeSheets();
+  if(!b.classList.contains('armed')){b.classList.add('armed');clearTimeout(armT);armT=setTimeout(()=>b.classList.remove('armed'),3000);return}
+  clearTimeout(armT);b.classList.remove('armed');if(ready)resetAll()};
 document.getElementById('m-ui').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='overview'){overview();lastView='';closeSheets()}
+  if(a==='overview'){snap('Vue');overview();lastView='';closeSheets()}
   else if(a==='copy')$('copy').click();else if(a==='undo')$('undo').click();else if(a==='clear')$('clear').click();syncMobile()});
 function syncMobile(){['m-views','m-mus'].forEach(id=>{if(NAV[id]&&!$(id).hidden)draw(id)})}
 syncMobile();
