@@ -5,14 +5,14 @@ Corps humain en 3D pour localiser précisément une douleur : on choisit une vue
 Site : https://k-sel.github.io/body/
 
 ## Utilisation
-- Toucher un muscle (clic) : menu avec « Poser un point ici », masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe.
-- Toucher deux fois rapidement (double clic) : pose un point.
+- Sur mobile, toucher un muscle ouvre son menu (« Poser un point ici », masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe). À la souris, un clic met le muscle en surbrillance et le clic droit ouvre ce menu.
+- Toucher deux fois rapidement, ou double-cliquer : pose un point.
 - Appui long : affiche le nom du muscle ; glisser en gardant le doigt passe d'un muscle à l'autre ; relâcher ne fait rien.
 - Menu cube (vues) : Corps/Squelette, côté, « Région seule » ou « Corps entier », puis les régions (tête, cou et nuque, épaule, bras et coude, avant-bras et main, thorax et abdomen, dos, bassin et hanche, cuisse et genou, jambe et pied). Chaque région propose ses vues et des modes focus nommés (muscles de la mastication, profonds de la nuque, fléchisseurs de la hanche…). En « Région seule », le reste du corps est masqué.
 - Mes modes : « ＋ Créer un mode » pour choisir ses propres muscles et nommer le mode. Les modes sont gardés dans le navigateur (localStorage) et ne quittent pas l'appareil.
 - Menu calques : région > loge > muscle, avec recherche (anciens noms acceptés : péronier, fessier, couturier…).
 - Menu épingle : liste des points, copie, effacement. Les points restent dans le navigateur (localStorage) ; rien n'est envoyé ni stocké dans ce dépôt.
-- Bouton retour (à droite) : annule la dernière action (vue, région, mode, muscles affichés). Bouton en haut à gauche : remet tout à zéro, après confirmation.
+- En haut à droite, Retour et Avancer : annuler ou refaire la dernière action (vue, région, mode, muscles affichés). En haut à gauche : tout remettre à zéro, après confirmation. Les menus sont en bas à droite.
 
 ## Organisation anatomique
 Régions et loges suivent la Terminologia Anatomica 2 et la « Liste des muscles du corps humain » de Wikipédia FR, avec Kenhub, TeachMeAnatomy, StatPearls et IMAIOS ; les quatre couches des muscles de la face suivent Freilinger et al. (1987). Table complète : `dev/za_layout.py` (elle garde aussi un ordre de profondeur par région, utilisé pour trier les listes).

@@ -68,6 +68,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fabs{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;flex-direction:column;gap:10px}
 .fab{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .fab svg{width:22px;height:22px}
+.fabs.hist{flex-direction:row}.fabs.main{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+.sheet{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform-origin:bottom right!important;max-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 84px)!important}
 .fabs.left{right:auto;left:calc(env(safe-area-inset-left,0px) + 12px)}
 .fab .armtxt{display:none;position:absolute;left:54px;top:50%;transform:translateY(-50%);white-space:nowrap;background:#e8202a;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:10px}
 .fab.armed{background:#e8202a;color:#fff;border-color:#e8202a}.fab.armed .armtxt{display:block}
@@ -196,10 +198,10 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
 
 <div class="m-ui" id="m-ui">
   <div class="fabs left"><button class="fab" id="m-hard" aria-label="Tout réinitialiser" title="Tout réinitialiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/></svg><span class="armtxt">Tout réinitialiser ?</span></button></div>
-  <div class="fabs">
+  <div class="fabs hist"><button class="fab" id="m-back" aria-label="Retour : annuler la dernière action" title="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="fab" id="m-fwd" aria-label="Avancer : refaire l'action annulée" title="Avancer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></div>
+  <div class="fabs main">
     <button class="fab" data-pop="m-views" aria-expanded="false" aria-label="Vues et focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></button>
     <button class="fab" data-pop="m-mus" aria-expanded="false" aria-label="Muscles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-    <button class="fab" id="m-back" aria-label="Retour : annuler la dernière action" title="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="fab" data-pop="m-pts" aria-expanded="false" aria-label="Points de douleur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span class="badge" id="m-badge" hidden>0</span></button>
   </div>
   <div class="sheet" id="m-views" hidden><div id="m-views-body"></div></div>
@@ -1451,9 +1453,9 @@ Promise.all([Promise.resolve(JSON.parse(document.getElementById('d-json').textCo
 const TEND=new THREE.Color(0xf1eee4),CART=new THREE.Color(0xbfd8e8),tc=new THREE.Color();
 function paint(p,c){tc.setHex(c);if(!p.fl){p.mesh.material.color.copy(tc);return}const a=p.mesh.geometry.attributes.color.array;
   for(let i=0;i<p.fl.length;i++){const f=p.fl[i],q=f===1?TEND:f===2?CART:tc;a[i*3]=q.r;a[i*3+1]=q.g;a[i*3+2]=q.b}p.mesh.geometry.attributes.color.needsUpdate=true}
-function setSkel(on){skel=on;parts.forEach(p=>{if(isB(p.k))paint(p,on&&BGC[p.k.slice(2)]?BGC[p.k.slice(2)][1]:p.c)});applyVis();need=true}
+function setSkel(on){selHL(null);skel=on;parts.forEach(p=>{if(isB(p.k))paint(p,on&&BGC[p.k.slice(2)]?BGC[p.k.slice(2)][1]:p.c)});applyVis();need=true}
 function resetAll(){Object.keys(chipOn).forEach(k=>delete chipOn[k]);DEF_OFF.forEach(k=>chipOn[k]=false);Object.keys(chipT).forEach(k=>delete chipT[k]);
-  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));isoSide=null;UNDO.length=0;updBack();closeCtx();hidePop();
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));isoSide=null;UNDO.length=0;REDO.length=0;updBack();closeCtx();hidePop();selHL(null);
   if(skel)setSkel(false);NAV['m-mus']=[musRoot];NAV['m-views']=[viewRoot];lastView='';overview();applyVis();need=true}
 function show(k,on){chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on));applyVis()}
 const KEYS=()=>[...new Set(parts.map(p=>p.k))].filter(k=>!isB(k));
@@ -1515,7 +1517,7 @@ renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
 renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
 const act=new Set();let multi=false,t0=0,lp=null,lpShown=false;
 let lpMesh=null,lpPt=null;
-function lpHL(m){if(lpMesh===m)return;if(lpMesh)lpMesh.material.emissive.setHex(0);lpMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}
+function lpHL(m){if(lpMesh===m)return;if(lpMesh&&lpMesh!==selMesh)lpMesh.material.emissive.setHex(0);lpMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}
 function lpAt(x,y){const ev={clientX:x,clientY:y};const i=pinAt(ev);let txt,m=null;
   if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h){tip.hidden=true;lpHL(null);return false}txt=h.object.userData.name;m=h.object;lpPt=h.point}
   lpHL(m);const r=stage.getBoundingClientRect();if(tip.textContent!==txt)tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
@@ -1541,9 +1543,13 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(h0)putPin(h0);return}
   if(tapT)clearTimeout(tapT.id);
   const h=hit(e);
+  if(!touch){selHL(h?h.object:null);tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null},330)};return}  // souris : un clic met en surbrillance
   tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)openCtx(h.object,cx,cy,h.point)},330)};
 });
-let tapT=null;
+let tapT=null,selMesh=null;
+const HLC=new THREE.Color(0xffb020);
+function selHL(m){if(selMesh){const mt=selMesh.material;if(mt.userData.c0!==undefined){mt.color.setHex(mt.userData.c0);delete mt.userData.c0}if(selMesh!==lpMesh)mt.emissive.setHex(0)}
+  selMesh=m;if(m){const mt=m.material;mt.userData.c0=mt.color.getHex();mt.color.lerp(HLC,.6);mt.emissive.setHex(0x3a2200)}need=true}
 function putPin(h){const s=h.object.userData.s||(h.point.x<0?'D':'G');
   const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
   if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
@@ -1583,9 +1589,15 @@ const IC={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
  hideg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12h8"/></svg>'};
 let ctxK=null,ctxSide=null;const UNDO=[];
-const snap=lbl=>{UNDO.push({lbl,on:{...chipOn},t:{...chipT},iso:isoSide,fm:fmode,cr:curReg,cl:clip,sk:skel,fo:focus,fa:focusAll,lv:lastView,cp:camera.position.clone(),ct:controls.target.clone(),mx:controls.maxDistance});if(UNDO.length>40)UNDO.shift();updBack()};
-const updBack=()=>{const b=$('m-back');if(b)b.classList.toggle('dim',!UNDO.length)};
-function undo(){const u=UNDO.pop();if(!u)return;Object.keys(chipOn).forEach(k=>delete chipOn[k]);Object.assign(chipOn,u.on);Object.keys(chipT).forEach(k=>delete chipT[k]);Object.assign(chipT,u.t);isoSide=u.iso;if(u.cp){fmode=u.fm;curReg=u.cr;clip=u.cl;focus=u.fo;focusAll=u.fa;lastView=u.lv;if(skel!==u.sk)setSkel(u.sk);controls.target.copy(u.ct);camera.position.copy(u.cp);controls.maxDistance=u.mx;controls.update()}document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));applyVis();need=true;updBack();syncMobile()}
+const REDO=[];
+const curS=lbl=>({lbl,on:{...chipOn},t:{...chipT},iso:isoSide,fm:fmode,cr:curReg,cl:clip,sk:skel,fo:focus,fa:focusAll,lv:lastView,cp:camera.position.clone(),ct:controls.target.clone(),mx:controls.maxDistance});
+const snap=lbl=>{UNDO.push(curS(lbl));if(UNDO.length>40)UNDO.shift();REDO.length=0;updBack()};
+const updBack=()=>{const b=$('m-back'),f=$('m-fwd');if(b)b.classList.toggle('dim',!UNDO.length);if(f)f.classList.toggle('dim',!REDO.length)};
+function restoreS(u){selHL(null);Object.keys(chipOn).forEach(k=>delete chipOn[k]);Object.assign(chipOn,u.on);Object.keys(chipT).forEach(k=>delete chipT[k]);Object.assign(chipT,u.t);isoSide=u.iso;
+  fmode=u.fm;curReg=u.cr;clip=u.cl;focus=u.fo;focusAll=u.fa;lastView=u.lv;if(skel!==u.sk)setSkel(u.sk);controls.target.copy(u.ct);camera.position.copy(u.cp);controls.maxDistance=u.mx;controls.update();
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',chipOn[b.dataset.k]!==false));applyVis();need=true;updBack();syncMobile()}
+function undo(){const u=UNDO.pop();if(!u)return;REDO.push(curS(u.lbl));restoreS(u)}
+function redo(){const u=REDO.pop();if(!u)return;UNDO.push(curS(u.lbl));restoreS(u)}
 const secOf=k=>(SECT.find(x=>x[1].includes(k))||[])[0];
 let ctxHit=null;
 function openCtx(mesh,x,y,pt){ctxHit=pt?{object:mesh,point:pt.clone()}:null;
@@ -1623,7 +1635,7 @@ $('ctx').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b
   else if(a==='group'){const ri=REGM.findIndex(r=>r[1].includes(sec));NAV['m-mus']=[musRoot,regPage(ri),secPage(sec)];closeSheets();$('m-mus').hidden=false;document.querySelector('.fab[data-pop="m-mus"]').setAttribute('aria-expanded','true');draw('m-mus');$('m-mus').scrollTop=0;
     const row=$('m-mus').querySelector(`[data-tg="${k}"]`);if(row){row.scrollIntoView({block:'center'});row.animate([{background:'color-mix(in srgb,var(--acc) 25%,transparent)'},{background:'transparent'}],{duration:1400})}}
   syncMobile()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCtx();selHL(null)}});
 stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()});
 const REGM=[['Tête et cou',['Tête, visage','Tête, mastication','Œil','Cou','Nuque']],['Tronc',['Thorax','Abdomen','Dos','Plancher pelvien et périnée']],['Membre supérieur',['Épaule et omoplate','Bras','Avant-bras','Main']],['Membre inférieur',['Hanche et fesse','Cuisse','Jambe','Pied, plante','Pied, dessus']],['Tendons, ligaments',['Tendons, aponévroses, rétinaculums (blanc)','Ligaments et articulations (blanc)','Insertions musculaires (Z-Anatomy)']],['Squelette',['Squelette']]];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1719,6 +1731,7 @@ $('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(
     saveModes();st.pop();setMode('u:'+m.id);closeSheets();return}
   if(d.side){const sel=$('side');sel.value=d.side;sel.dispatchEvent(new Event('change',{bubbles:true}));draw('m-views');return}});
 $('m-back').onclick=e=>{e.stopPropagation();closeSheets();closeCtx();if(ready)undo()};
+$('m-fwd').onclick=e=>{e.stopPropagation();closeSheets();closeCtx();if(ready)redo()};
 let armT=null;$('m-hard').onclick=e=>{e.stopPropagation();const b=e.currentTarget;closeSheets();
   if(!b.classList.contains('armed')){b.classList.add('armed');clearTimeout(armT);armT=setTimeout(()=>b.classList.remove('armed'),3000);return}
   clearTimeout(armT);b.classList.remove('armed');if(ready)resetAll()};
