@@ -487,9 +487,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)openCtx(h.object,cx,cy,h.point)},330)};
 });
 let tapT=null,selMesh=null;
-const HLC=new THREE.Color(0xffb020);
-function selHL(m){if(selMesh){const mt=selMesh.material;if(mt.userData.c0!==undefined){mt.color.setHex(mt.userData.c0);delete mt.userData.c0}if(selMesh!==lpMesh)mt.emissive.setHex(0)}
-  selMesh=m;if(m){const mt=m.material;mt.userData.c0=mt.color.getHex();mt.color.lerp(HLC,.6);mt.emissive.setHex(0x3a2200)}need=true}
+function selHL(m){if(selMesh&&selMesh!==lpMesh)selMesh.material.emissive.setHex(0);selMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}  // même surbrillance que l'appui long
 function putPin(h){const s=h.object.userData.s||(h.point.x<0?'D':'G');
   const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
   if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
