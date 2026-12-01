@@ -569,3 +569,56 @@ LMK = [
 ('Laryngeal prominence','Proéminence laryngée (pomme d\'Adam)'),
 ('Styloid process of temporal bone','Processus styloïde du temporal'),
 ]
+
+# ---------- v2 ----------
+SECTIONS += [('skel', 'Squelette'), ('ins', 'Insertions musculaires (Z-Anatomy)')]
+# groupes d'os pour le mode squelette : clé -> (libellé, couleur)
+BGL = {
+ 'crane': ('Crâne (neurocrâne)', 0xe8d9b5), 'face': ('Os de la face', 0xf0c27b), 'dents': ('Dents', 0xffffff),
+ 'larynx': ('Os hyoïde et larynx', 0x9fd3e6), 'cerv': ('Vertèbres cervicales (C1-C7)', 0xf28b82), 'thor': ('Vertèbres thoraciques (T1-T12)', 0xfbbc04),
+ 'lomb': ('Vertèbres lombaires (L1-L5)', 0x34a853), 'sacr': ('Sacrum et coccyx', 0x1a9988), 'cotes': ('Côtes', 0xc58af9),
+ 'cartc': ('Cartilages costaux', 0xb9d7ea), 'sternum': ('Sternum', 0xff8bcb), 'ceint': ('Ceinture scapulaire (clavicule, scapula)', 0x4285f4),
+ 'bras': ('Humérus', 0x5e97f6), 'avbras': ('Radius et ulna', 0x7baaf7), 'carpe': ('Carpe (poignet)', 0x00acc1), 'metac': ('Métacarpiens', 0x26c6da),
+ 'phmain': ('Phalanges de la main', 0x80deea), 'bassin': ('Os coxal (bassin)', 0xe8710a), 'cuisse': ('Fémur et rotule', 0xff7043),
+ 'jambe': ('Tibia et fibula', 0xff8a65), 'tarse': ('Tarse (cheville, arrière-pied)', 0x8d6e63), 'metat': ('Métatarsiens et sésamoïdes', 0xa1887f),
+ 'phpied': ('Phalanges du pied', 0xbcaaa4)}
+def bone_group(n):
+    if re.match(r'(Upper|Lower) ', n): return 'dents'
+    if n in ('Frontal bone','Parietal bone','Temporal bone','Occipital bone','Sphenoid bone','Ethmoid bone'): return 'crane'
+    if n in ('Mandible','Maxilla','Zygomatic bone','Nasal bone','Lacrimal bone','Palatine bone','Vomer','Inferior nasal concha bone','Nasal septal cartilage','Major alar cartilage'): return 'face'
+    if n in ('Hyoid bone','Thyroid cartilage','Cricoid cartilage'): return 'larynx'
+    if n in ('Atlas (C1)','Axis (C2)') or re.match(r'Vertebra C', n): return 'cerv'
+    if re.match(r'Vertebra T', n): return 'thor'
+    if re.match(r'Vertebra L', n): return 'lomb'
+    if n in ('Sacrum','Coccyx'): return 'sacr'
+    if n.startswith('Costal cartilage'): return 'cartc'
+    if re.match(r'\w+ rib$', n): return 'cotes'
+    if n in ('Manubrium of sternum','Body of sternum','Xiphoid process'): return 'sternum'
+    if n in ('Clavicle','Scapula'): return 'ceint'
+    if n == 'Humerus': return 'bras'
+    if n in ('Radius','Ulna'): return 'avbras'
+    if n in ('Scaphoid bone','Lunate bone','Triquetrum bone','Pisiform bone','Trapezium bone','Trapezoid bone','Capitate bone','Hamate bone'): return 'carpe'
+    if 'metacarpal' in n: return 'metac'
+    if 'of hand' in n: return 'phmain'
+    if n == 'Hip bone': return 'bassin'
+    if n in ('Femur','Patella'): return 'cuisse'
+    if n in ('Tibia','Fibula'): return 'jambe'
+    if n in ('Calcaneus','Talus','Navicular bone','Cuboid bone','Medial cuneiform bone','Intermediate cuneiform bone','Lateral cuneiform bone'): return 'tarse'
+    if 'metatarsal' in n or n == 'Sesamoid bones of foot': return 'metat'
+    if 'of foot' in n: return 'phpied'
+    raise KeyError(n)
+# insertions dont le nom Z-Anatomy désigne le muscle entier
+INSX = {'Adductor pollicis':'Adducteur du pouce','Articularis genus muscle':'Articulaire du genou','Biceps brachii muscle':'Biceps brachial',
+'Biceps femoris muscle':'Biceps fémoral','Common extensor tendon':'Tendon commun des extenseurs (épicondyle latéral)',
+'Common flexor tendon':'Tendon commun des fléchisseurs (épicondyle médial)','Deltoid muscle':'Deltoïde','Erector spinae':'Érecteurs du rachis',
+'Extensor carpi ulnaris':'Extenseur ulnaire du carpe','Flexor carpi ulnaris':'Fléchisseur ulnaire du carpe','Flexor digitorum superficialis':'Fléchisseur superficiel des doigts',
+'Iliopsoas muscle':'Ilio-psoas','Lateral pterygoid muscle':'Ptérygoïdien latéral','Levator ani':"Élévateur de l'anus",'Long plantar ligament':'Long ligament plantaire',
+'Masseter':'Masséter','Patellar ligament':'Ligament patellaire','Pectoralis major muscle':'Grand pectoral','Pronator teres':'Rond pronateur',
+'Quadriceps femoris muscle':'Quadriceps fémoral','Triceps brachii muscle':'Triceps brachial','Triceps surae muscle':"Triceps sural (tendon d'Achille)",
+'Trochanteric insertion':'Insertion trochantérienne'}
+# groupe fonctionnel donné par le matériau Z-Anatomy du muscle
+FNFR = {'Adductor':'Adducteur','Abductor':'Abducteur','Extension':'Extenseur','Flexion':'Fléchisseur','Flexion fingers':'Fléchisseur des doigts',
+'Extension fingers':'Extenseur des doigts','Extension hand/foot':'Extenseur de la main ou du pied','Flexion hand/foot':'Fléchisseur de la main ou du pied',
+'Extensor extremities':'Extenseur des extrémités','Internal rotator':'Rotateur interne','External rotation':'Rotateur externe','Depressor':'Abaisseur',
+'Levator':'Élévateur','Biarticular':'Biarticulaire','Superficial':'Muscle peaucier','Orbicularis/Constrictor':'Orbiculaire ou constricteur',
+'Masticator':'Masticateur','Diaphragm':'Respiratoire (diaphragme)','Trapezius':'Trapèze','Ingestion':'Déglutition','Phonation':'Phonation'}
