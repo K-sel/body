@@ -111,6 +111,13 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #m-ta{position:static;left:auto;width:100%;min-height:120px;display:none;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);padding:8px;background:var(--panel);color:var(--ink)}
 #m-ta.show{display:block}
 }
+.ctx{position:absolute;z-index:7;min-width:230px;max-width:min(300px,calc(100% - 16px));background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:6px;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;animation:pop .14s ease-out;transform-origin:top left}
+.ctx .ct{font-size:13px;font-weight:600;color:var(--muted);padding:8px 10px 6px;line-height:1.3}
+.ctx button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);min-height:40px;padding:8px 10px;border-radius:9px;font-size:15px}
+.ctx button:hover{background:color-mix(in srgb,var(--line) 70%,transparent)}
+.ctx button svg{width:18px;height:18px;flex:none;color:var(--muted)}.ctx hr{border:0;border-top:.5px solid var(--line);margin:4px 6px}
+.ctx .sub{color:var(--muted);font-size:13px;margin-left:auto}
+.tg .tr{font-size:12px;color:var(--muted);font-weight:500}
 .lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .del{min-height:28px;padding:2px 8px;font-size:12px;margin-left:6px}
 
@@ -152,6 +159,7 @@ select{font:inherit;font-size:14px;min-height:36px;padding:6px 10px;border-radiu
     </div>
     <div class="lbls" id="lbls"></div>
     <div class="tip" id="tip" hidden></div>
+    <div class="ctx" id="ctx" hidden></div>
     <div class="pop" id="pop" hidden><span id="poptxt"></span><button class="danger" id="popdel">Supprimer</button><button id="popx">Fermer</button></div>
     <div class="hint" id="hint">Touche une jambe pour l'isoler.</div>
   </div>
@@ -1299,23 +1307,25 @@ const FOC={
  fibul:{n:'cheville extérieure',keep:['fl','fb','ft','ed','rfs','rfi','rei','La'],view:'ankle-out'},
  pied:{n:'plante du pied',keep:['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p12','p16','lp'],view:'foot-sole'}};
 let fmode=null;
-const parts=[],pickables=[],chipOn={},pins=[];let LM={D:[],G:[]},REG={},ready=false,focus=null,focusAll=false;
+const parts=[],pickables=[],chipOn={},pins=[];let LM={D:[],G:[]},REG={},ready=false,focus=null,focusAll=false,isoSide=null;
 const MID=V(0,4,1),tmp=new THREE.Vector3();let BBH=180;
 const OVD=()=>Math.max(BBH*.54/Math.tan(17.5*Math.PI/180),40*.54/(Math.tan(17.5*Math.PI/180)*camera.aspect));
-function ghost(p,on){const m=p.mesh.material,op=OPAC[p.k];p.mesh.userData.ghost=on;m.transparent=on||!!op;m.opacity=on?.09:(op||1);m.depthWrite=!(on||op);m.needsUpdate=true}
+const chipT={};
+function ghost(p,on,go=.09){const m=p.mesh.material,op=OPAC[p.k];p.mesh.userData.ghost=on;m.transparent=on||!!op;m.opacity=on?go:(op||1);m.depthWrite=!(on||op);m.needsUpdate=true}
 function applyVis(){
   const F=fmode&&FOC[fmode];let band=null;
-  if(F){let a=1e9,b=-1e9;parts.forEach(p=>{if(F.keep.includes(p.k)&&(!focus||focusAll||!p.s||p.s===focus)){a=Math.min(a,p.ymin);b=Math.max(b,p.ymax)}});band=[a-5,b+5]}
-  parts.forEach(p=>{const sideOk=!focus||focusAll||!p.s||p.s===focus;
-    if(!F){ghost(p,false);p.mesh.visible=sideOk&&(p.k==='os'||chipOn[p.k]!==false);return}
+  if(F){let a=1e9,b=-1e9;parts.forEach(p=>{if(F.keep.includes(p.k)&&(!isoSide||!p.s||p.s===isoSide)){a=Math.min(a,p.ymin);b=Math.max(b,p.ymax)}});band=[a-5,b+5]}
+  parts.forEach(p=>{const sideOk=!isoSide||!p.s||p.s===isoSide;
+    const vis=chipOn[p.k]!==false;
+    if(!F){ghost(p,!!chipT[p.k],.22);p.mesh.visible=sideOk&&vis;return}
     const inBand=p.ymax>=band[0]&&p.ymin<=band[1];
-    if(F.keep.includes(p.k)){ghost(p,false);p.mesh.visible=sideOk;return}
-    if(p.k==='os'){ghost(p,false);p.mesh.visible=sideOk&&inBand;return}
+    if(F.keep.includes(p.k)){ghost(p,!!chipT[p.k],.22);p.mesh.visible=sideOk&&vis;return}
+    if(p.k==='os'){ghost(p,!!chipT.os,.22);p.mesh.visible=sideOk&&inBand&&vis;return}
     ghost(p,true);p.mesh.visible=sideOk&&inBand});
-  pins.forEach(p=>{const ok=!focus||focusAll||p.s===focus;p.mesh.visible=ok;p.hide=!ok});
+  pins.forEach(p=>{const ok=!isoSide||p.s===isoSide;p.mesh.visible=ok;p.hide=!ok});
 }
 function look(target,dir,dist){controls.target.copy(target);camera.position.copy(target).add(dir.clone().normalize().multiplyScalar(dist));controls.update();need=true}
-function overview(){focus=null;focusAll=false;fmode=null;if($('fmode'))$('fmode').value='';applyVis();look(MID,V(0,.05,1),OVD());controls.maxDistance=OVD()*1.6;hint.textContent="Touche une partie du corps pour isoler ce côté."}
+function overview(keepIso){focus=null;focusAll=false;fmode=null;if(!keepIso)isoSide=null;if($('fmode'))$('fmode').value='';applyVis();look(MID,V(0,.05,1),OVD());controls.maxDistance=OVD()*1.6;hint.textContent="Touche pour poser un point · clic droit ou appui long pour masquer."}
 function setFocus(s,target,dir,dist,all){
   focus=s;focusAll=!!all;$('side').value=s;applyVis();look(target,dir||V(0,.05,1),(dist||70)*Math.max(1,.7/camera.aspect));
   hint.textContent=`Côté ${SIDE[s]} · touche pour poser un point · dézoome pour revenir`;
@@ -1346,7 +1356,7 @@ $('overview').onclick=overview;
 function setMode(k){if(!ready)return;$('fmode').value=k||'';fmode=k||null;if(k){regionView(FOC[k].view);hint.textContent=`Focus ${FOC[k].n} · côté ${SIDE[focus]}`}else applyVis();syncMobile()}
 $('fmode').onchange=e=>setMode(e.target.value);
 $('preset-view').onchange=e=>{regionView(e.target.value);e.target.value=''};
-$('side').onchange=e=>{if(focus)setFocus(e.target.value,controls.target.clone().setX(-controls.target.x),camera.position.clone().sub(controls.target).setX(-(camera.position.x-controls.target.x)),camera.position.distanceTo(controls.target),focusAll)};
+$('side').onchange=e=>{if(isoSide){isoSide=e.target.value;applyVis()}if(focus)setFocus(e.target.value,controls.target.clone().setX(-controls.target.x),camera.position.clone().sub(controls.target).setX(-(camera.position.x-controls.target.x)),camera.position.distanceTo(controls.target),focusAll)};
 overview();
 
 Promise.all([Promise.resolve(JSON.parse(document.getElementById('d-json').textContent)),Promise.resolve(document.getElementById('d-b64').textContent).then(t=>{const bin=atob(t.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer})]).then(([d,buf])=>{
@@ -1429,10 +1439,10 @@ let down=null;
 renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
 renderer.domElement.addEventListener('pointerenter',()=>{try{renderer.domElement.focus({preventScroll:true})}catch(err){}});
 const act=new Set();let multi=false,t0=0,lp=null,lpShown=false;
-let lpMesh=null;
+let lpMesh=null,lpPt=null;
 function lpHL(m){if(lpMesh===m)return;if(lpMesh)lpMesh.material.emissive.setHex(0);lpMesh=m;if(m)m.material.emissive.setHex(0x505050);need=true}
 function lpAt(x,y){const ev={clientX:x,clientY:y};const i=pinAt(ev);let txt,m=null;
-  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h){tip.hidden=true;lpHL(null);return false}txt=h.object.userData.name;m=h.object}
+  if(i>=0)txt=`Point ${i+1} : ${pins[i].on}`;else{const h=hit(ev);if(!h){tip.hidden=true;lpHL(null);return false}txt=h.object.userData.name;m=h.object;lpPt=h.point}
   lpHL(m);const r=stage.getBoundingClientRect();if(tip.textContent!==txt)tip.textContent=txt;tip.classList.add('lp');tip.hidden=false;
   tip.style.left=Math.max(6,Math.min(x-r.left-tip.offsetWidth/2,r.width-tip.offsetWidth-6))+'px';
   tip.style.top=Math.max(6,y-r.top-tip.offsetHeight-56)+'px';return true}
@@ -1441,16 +1451,18 @@ function showLP(){if(!down||!lpAt(down[0],down[1]))return;lpShown=true;controls.
 renderer.domElement.addEventListener('pointerdown',e=>{hideLP();act.add(e.pointerId);if(act.size>1){multi=true;down=null;return}multi=false;down=[e.clientX,e.clientY];t0=performance.now();if(e.pointerType==='touch')lp=setTimeout(showLP,450)});
 renderer.domElement.addEventListener('pointercancel',e=>{act.delete(e.pointerId);down=null;hideLP()});
 renderer.domElement.addEventListener('pointerup',e=>{
-  const wasLP=lpShown;hideLP();
-  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti||wasLP){down=null;return}
+  const wasLP=lpShown,lpm=lpMesh,lpx=e.clientX,lpy=e.clientY;hideLP();
+  const wasMulti=multi;act.delete(e.pointerId);if(wasMulti){down=null;return}
+  if(wasLP){down=null;if(lpm)openCtx(lpm,lpx,lpy,lpPt);return}
   const touch=e.pointerType==='touch';
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(touch?12:6)||(touch&&performance.now()-t0>600)){down=null;return}down=null;
+  if(e.button===2||(e.button===0&&e.ctrlKey)){const h=hit(e);if(h)openCtx(h.object,e.clientX,e.clientY,h.point);return}
+  closeCtx();
   if(delMode){const i=pinAt(e);if(i>=0)removePin(i);return}
   {const i=pinAt(e);if(i>=0){showPop(i);return}}
   hidePop();
   const h=hit(e);if(!h)return;
   const s=h.object.userData.s||(h.point.x<0?'D':'G');
-  if(!focus){setFocus(s,h.point,camera.position.clone().sub(controls.target),70);return}
   const dup=pins.find(q=>q.p.distanceTo(h.point)<1);
   if(dup){dup.lbl.classList.add('flash');setTimeout(()=>dup.lbl.classList.remove('flash'),700);return}
   addPin(h.point,h.object.userData.name,s);save();
@@ -1463,7 +1475,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   const place=()=>{tip.hidden=false;tip.style.left=Math.min(e.clientX-r.left+12,r.width-tip.offsetWidth-6)+'px';tip.style.top=(e.clientY-r.top+12)+'px'};
   if(hovered>=0){tip.textContent=`Point ${hovered+1} : touche Suppr pour l'enlever`;place();return}
   const h=hit(e);if(!h){tip.hidden=true;return}
-  tip.textContent=focus?h.object.userData.name:`${h.object.userData.name} · clique pour isoler le côté ${SIDE[h.object.userData.s||(h.point.x<0?'D':'G')]}`;place();
+  tip.textContent=h.object.userData.name;place();
 });
 renderer.domElement.addEventListener('pointerleave',()=>{tip.hidden=true;hovered=-1;pins.forEach(p=>p.lbl.classList.remove('flash'))});
 $('copy').onclick=async()=>{
@@ -1481,6 +1493,44 @@ document.querySelectorAll('.fab[data-pop]').forEach(f=>f.onclick=e=>{e.stopPropa
 stage.addEventListener('pointerdown',()=>closeSheets());
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 let lastView='';
+const IC={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 3.9M6.6 6.6C4 8.3 2.5 12 2.5 12S6 19 12 19c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+ ghost:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" opacity=".35" stroke="none"/></svg>',
+ solo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/></svg>',
+ grp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+ side:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18"/><path d="M5 7h4M5 12h4M5 17h4" opacity=".4"/><rect x="14" y="5" width="6" height="14" rx="2"/></svg>',
+ hideg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12h8"/></svg>'};
+let ctxK=null,ctxSide=null;
+const secOf=k=>(SECT.find(x=>x[1].includes(k))||[])[0];
+function openCtx(mesh,x,y,pt){
+  const sd=mesh.userData.s||(pt?(pt.x<0?'D':'G'):null);ctxSide=sd;
+  const k=mesh.userData.k,r=stage.getBoundingClientRect(),c=$('ctx'),sec=secOf(k);ctxK=k;
+  const nm=k==='os'?'Os et cartilages':(k[0]==='L'&&LAB[k]?LAB[k]:mesh.userData.name);
+  const ks=sec?secKeys(sec):[];
+  c.innerHTML=`<div class="ct">${esc(nm)}</div>
+   <button data-c="hide">${IC.eye}${k==='os'?'Masquer les os':'Masquer'}</button>
+   <button data-c="ghost">${IC.ghost}${chipT[k]?'Rendre opaque':'Transparence légère'}</button>
+   ${k!=='os'?`<button data-c="solo">${IC.solo}Afficher seulement celui-ci</button>`:''}
+   ${isoSide?`<button data-c="both">${IC.side}Afficher les deux côtés</button>`:sd?`<button data-c="iso">${IC.side}Isoler le côté ${SIDE[sd]}</button>`:''}
+   ${sec?`<hr><button data-c="group">${IC.grp}Ouvrir le groupe<span class="sub">${esc(sec.replace(' (blanc)',''))} ›</span></button>
+   <button data-c="hidegroup">${IC.hideg}Masquer le groupe<span class="sub">${ks.length}</span></button>`:''}`;
+  c.hidden=false;const w=c.offsetWidth,h=c.offsetHeight;
+  c.style.left=Math.max(8,Math.min(x-r.left+4,r.width-w-8))+'px';c.style.top=Math.max(8,Math.min(y-r.top+4,r.height-h-8))+'px';
+  tip.hidden=true;
+}
+function closeCtx(){const c=$('ctx');if(c&&!c.hidden){c.hidden=true;ctxK=null}}
+$('ctx').addEventListener('pointerdown',e=>e.stopPropagation());
+$('ctx').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!ctxK)return;const k=ctxK,a=b.dataset.c,sec=secOf(k);closeCtx();
+  if(a==='hide'){chipT[k]=false;setKeys([k],false)}
+  else if(a==='ghost'){chipT[k]=!chipT[k];chipOn[k]=true;applyVis();need=true}
+  else if(a==='solo'){setKeys(KEYS().filter(x=>x!==k),false);setKeys([k],true)}
+  else if(a==='hidegroup'){setKeys(secKeys(sec),false)}
+  else if(a==='iso'){isoSide=ctxSide;$('side').value=ctxSide;applyVis();need=true}
+  else if(a==='both'){isoSide=null;applyVis();need=true}
+  else if(a==='group'){const ri=REGM.findIndex(r=>r[1].includes(sec));NAV['m-mus']=[musRoot,regPage(ri),secPage(sec)];closeSheets();$('m-mus').hidden=false;document.querySelector('.fab[data-pop="m-mus"]').setAttribute('aria-expanded','true');draw('m-mus');$('m-mus').scrollTop=0;
+    const row=$('m-mus').querySelector(`[data-tg="${k}"]`);if(row){row.scrollIntoView({block:'center'});row.animate([{background:'color-mix(in srgb,var(--acc) 25%,transparent)'},{background:'transparent'}],{duration:1400})}}
+  syncMobile()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx()});
+stage.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()});
 const REGM=[['Tête et cou',['Tête, visage','Tête, mastication','Œil','Cou','Nuque']],['Tronc',['Thorax','Abdomen','Dos','Plancher pelvien']],['Membre supérieur',['Épaule et omoplate','Bras','Avant-bras','Main']],['Membre inférieur',['Hanche et fesse','Cuisse','Jambe','Pied, plante','Pied, dessus']],['Tendons, ligaments',['Tendons, aponévroses, rétinaculums (blanc)','Ligaments et articulations (blanc)']]];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NAV={};
@@ -1493,34 +1543,39 @@ const swc=ks=>{const n=ks.filter(isOn).length;return n===ks.length?'on':n?'mixed
 const regKeys=r=>r[1].flatMap(secKeys);
 function setKeys(ks,on){ks.forEach(k=>{chipOn[k]=on;document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',on))});applyVis();need=true}
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
-const tgRow=k=>{const p=firstPart(k);return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(p.c)}"></i><span>${esc(LAB[k]||p.n)}</span><b>✓</b></button>`};
+const tgRow=k=>{const p=firstPart(k);return `<button class="tg ${isOn(k)?'':'off'}" data-tg="${k}"><i style="background:${hex(p.c)}"></i><span>${esc(LAB[k]||p.n)}${chipT[k]&&isOn(k)?' <em class="tr">transparent</em>':''}</span><b>✓</b></button>`};
 // --- Muscles : régions > groupes > muscles, avec recherche
 const musRoot={t:'Muscles',h:()=>`<input class="srch" id="m-q" type="search" placeholder="Rechercher un muscle, un tendon…" autocomplete="off"><div id="m-res"></div><div id="m-home"><div class="mini"><button data-act="all">Tout afficher</button><button data-act="none">Tout masquer</button><button data-act="deep">Profonds</button></div><div class="grp">${REGM.map((r,i)=>{const ks=regKeys(r);return `<div class="r2"><button class="go" data-reg="${i}"><span>${r[0]}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-sreg="${i}" aria-label="Afficher ou masquer ${r[0]}"></button></div>`}).join('')}</div></div>`,
  after(){const q=$('m-q');q.oninput=()=>{const v=q.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');$('m-home').hidden=!!v;
   if(!v){$('m-res').innerHTML='';return}const hits=SECT.flatMap(s=>s[1]).filter(k=>firstPart(k)&&(LAB[k]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(v)).slice(0,40);
   $('m-res').innerHTML=hits.length?`<div class="grp">${hits.map(tgRow).join('')}</div>`:'<p class="cnt">Aucun résultat</p>'}}};
-const regPage=i=>({t:REGM[i][0],h:()=>`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
-const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t);return `<div class="mini"><button data-sall="${esc(t)}">Tout afficher</button><button data-snone="${esc(t)}">Tout masquer</button></div><div class="grp">${ks.map(tgRow).join('')}</div>`}});
+const layer=(ks,m)=>{ks.forEach(k=>chipT[k]=false);const sup=k=>SUPERF.includes(k);setKeys(ks.filter(k=>m==='all'||(m==='deep'&&!sup(k))||(m==='sup'&&sup(k))),true);setKeys(ks.filter(k=>m==='none'||(m==='deep'&&sup(k))||(m==='sup'&&!sup(k))),false)};
+const layerBar=(attr,v)=>`<div class="mini">${[['all','Tout'],['sup','Superficiels'],['deep','Profonds'],['none','Aucun']].map(([m,t])=>`<button data-${attr}="${esc(v)}" data-m="${m}">${t}</button>`).join('')}</div>`;
+const regPage=i=>({t:REGM[i][0],h:()=>layerBar('lreg',i)+`<div class="grp">${REGM[i][1].filter(t=>secKeys(t).length).map(t=>{const ks=secKeys(t);return `<div class="r2"><button class="go" data-sec="${esc(t)}"><span>${esc(t.replace(' (blanc)',''))}</span><small>${ks.filter(isOn).length}/${ks.length}</small><em>›</em></button><button class="sw ${swc(ks)}" data-ssec="${esc(t)}" aria-label="Afficher ou masquer ${esc(t)}"></button></div>`}).join('')}</div>`});
+const secPage=t=>({t:t.replace(' (blanc)',''),h:()=>{const ks=secKeys(t);return layerBar('lsec',t)+`<div class="grp">${ks.map(tgRow).join('')}</div>`}});
 NAV['m-mus']=[musRoot];
 $('m-mus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.back){NAV['m-mus'].pop();draw('m-mus');return}
   if(d.reg){go('m-mus',regPage(+d.reg));return}
   if(d.sec){go('m-mus',secPage(d.sec));return}
-  if(d.tg){const on=!isOn(d.tg);setKeys([d.tg],on);b.classList.toggle('off',!on);return}
+  if(d.tg){const on=!isOn(d.tg);chipT[d.tg]=false;setKeys([d.tg],on);const q=$('m-q');if(q&&q.value){b.classList.toggle('off',!on);const t=b.querySelector('.tr');if(t)t.remove()}else draw('m-mus');return}
   if(d.sreg){const ks=regKeys(REGM[+d.sreg]);setKeys(ks,swc(ks)!=='on');draw('m-mus');return}
   if(d.ssec){const ks=secKeys(d.ssec);setKeys(ks,swc(ks)!=='on');draw('m-mus');return}
-  if(d.sall||d.snone){setKeys(secKeys(d.sall||d.snone),!!d.sall);draw('m-mus');return}
-  if(d.act){if(d.act==='all')setKeys(KEYS(),true);else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep'){const ks=KEYS();setKeys(ks.filter(k=>!SUPERF.includes(k)),true);setKeys(ks.filter(k=>SUPERF.includes(k)),false)}draw('m-mus')}});
+  if(d.lreg!==undefined){layer(regKeys(REGM[+d.lreg]),d.m);draw('m-mus');return}
+  if(d.lsec){layer(secKeys(d.lsec),d.m);draw('m-mus');return}
+  if(d.act){if(d.act==='all'){Object.keys(chipT).forEach(k=>chipT[k]=false);setKeys([...KEYS(),'os'],true)}else if(d.act==='none')setKeys(KEYS(),false);else if(d.act==='deep'){const ks=KEYS();setKeys(ks.filter(k=>!SUPERF.includes(k)),true);setKeys(ks.filter(k=>SUPERF.includes(k)),false)}draw('m-mus')}});
 // --- Vues : côté + vue d'ensemble > régions > vues et modes focus
 const VREG=[...$('preset-view').querySelectorAll('optgroup')].map(g=>g.label);
 const vOpts=l=>[...$('preset-view').querySelectorAll(`optgroup[label="${l}"] option`)],fOpts=l=>[...$('fmode').querySelectorAll(`optgroup[label="${l}"] option`)];
 const cap=t=>t.replace(/^./,c=>c.toUpperCase());
 const viewRoot={t:'Vues',h:()=>{const sd=focus||$('side').value;return `<div class="seg" id="m-seg"><button data-side="D" class="${sd==='D'?'on':''}">Côté droit</button><button data-side="G" class="${sd==='G'?'on':''}">Côté gauche</button></div><h4>Affichage</h4><div class="grp"><button class="row ${!focus?'on':''}" data-act="overview">Vue d'ensemble</button>${fmode?`<button class="row" data-f="">Quitter le focus ${esc(FOC[fmode].n)}</button>`:''}</div><h4>Régions</h4><div class="grp">${VREG.map((l,i)=>`<div class="r2"><button class="go" data-vreg="${i}"><span>${esc(l)}</span><small>${vOpts(l).length} vues · ${fOpts(l).length} focus</small><em>›</em></button></div>`).join('')}</div>`}};
-const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
+const V2M={'Tête et cou':0,'Épaule et bras':2,'Tronc':1,'Hanche et jambe':3};
+const vregPage=i=>{const l=VREG[i];return {t:l,h:()=>`<h4>Muscles de la région</h4><div class="grp"><button class="row" data-vl="deep">Couche profonde</button><button class="row" data-vl="sup">Couche superficielle</button><button class="row" data-vl="all">Tout afficher</button></div><h4>Vues</h4><div class="grp">${vOpts(l).map(o=>`<button class="row ${o.value===lastView&&focus?'on':''}" data-v="${o.value}">${esc(o.textContent)}</button>`).join('')}</div><h4>Modes focus</h4><div class="grp">${fOpts(l).map(o=>`<button class="row ${o.value===fmode?'on':''}" data-f="${o.value}">${esc(cap(o.textContent.replace('Focus ','')))}</button>`).join('')}</div>`}};
 NAV['m-views']=[viewRoot];
 $('m-views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.back){NAV['m-views'].pop();draw('m-views');return}
   if(d.vreg){go('m-views',vregPage(+d.vreg));return}
+  if(d.vl){const st=NAV['m-views'],l=st[st.length-1].t;layer(regKeys(REGM[V2M[l]]),d.vl);closeSheets();return}
   if(d.v){lastView=d.v;regionView(d.v);closeSheets();return}
   if(d.f!==undefined){setMode(d.f);closeSheets();return}
   if(d.side){const sel=$('side');sel.value=d.side;sel.dispatchEvent(new Event('change'));draw('m-views');return}});
@@ -1532,6 +1587,6 @@ function syncMobile(){['m-views','m-mus'].forEach(id=>{if(NAV[id]&&!$(id).hidden
 syncMobile();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 var need=true;const inval=()=>{need=true};['pointerdown','pointermove','pointerup','wheel','touchmove','click','change','keydown'].forEach(t=>window.addEventListener(t,inval,{passive:true}));ro.observe&&new ResizeObserver(inval).observe(stage);
-(function loop(){const moved=controls.update();if(focus&&!fmode&&camera.position.distanceTo(controls.target)>OVD()*.8)overview();if(moved||need){renderer.render(scene,camera);placeLabels();need=false}requestAnimationFrame(loop)})();
+(function loop(){const moved=controls.update();if(focus&&!fmode&&camera.position.distanceTo(controls.target)>OVD()*.8)overview(true);if(moved||need){renderer.render(scene,camera);placeLabels();need=false}requestAnimationFrame(loop)})();
 }
 </script>
