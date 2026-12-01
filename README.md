@@ -5,7 +5,7 @@ Corps humain en 3D pour localiser précisément une douleur : on choisit une vue
 Site : https://k-sel.github.io/body/
 
 ## Utilisation
-- Sur mobile, toucher un muscle ouvre son menu (masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe). À la souris, un clic pose un point, un double clic met le muscle en surbrillance et le clic droit ouvre ce menu.
+- Sur mobile, toucher un muscle ouvre son menu (masquer, transparence légère, afficher seulement ce muscle, isoler un côté, ouvrir ou masquer le groupe). À la souris, un clic pose un point et le clic droit ouvre ce menu.
 - Sur mobile, toucher deux fois rapidement pose un point.
 - Appui long : affiche le nom du muscle ; glisser en gardant le doigt passe d'un muscle à l'autre ; relâcher ne fait rien.
 - Menu cube (vues) : Corps/Squelette, côté, « Région seule » ou « Corps entier », puis les régions (tête, cou et nuque, épaule, bras et coude, avant-bras et main, thorax et abdomen, dos, bassin et hanche, cuisse et genou, jambe et pied). Chaque région propose ses vues et des modes focus nommés (muscles de la mastication, profonds de la nuque, fléchisseurs de la hanche…). En « Région seule », le reste du corps est masqué.

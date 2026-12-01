@@ -1557,11 +1557,11 @@ renderer.domElement.addEventListener('pointerup',e=>{
   hidePop();
   // un toucher ouvre le menu du muscle ; deux touchers rapides posent un point
   const now=performance.now(),cx=e.clientX,cy=e.clientY;
-  // tactile : toucher = menu, double toucher = point ; souris : clic = point, double clic = surbrillance
-  if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(touch){if(h0)putPin(h0)}else selHL(h0?h0.object:null);return}
+  // tactile : toucher = menu, double toucher = point ; souris : clic = point (un double clic ne fait rien)
+  if(tapT&&now-tapT.t<330&&Math.hypot(cx-tapT.x,cy-tapT.y)<(touch?32:10)){clearTimeout(tapT.id);const h0=tapT.h;tapT=null;if(touch&&h0)putPin(h0);return}
   if(tapT)clearTimeout(tapT.id);
   const h=hit(e);
-  if(!touch){if(!h)selHL(null);tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)putPin(h)},330)};return}
+  if(!touch){tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)putPin(h)},330)};return}
   tapT={t:now,x:cx,y:cy,h,id:setTimeout(()=>{tapT=null;if(h)openCtx(h.object,cx,cy,h.point)},330)};
 });
 let tapT=null,selMesh=null;
